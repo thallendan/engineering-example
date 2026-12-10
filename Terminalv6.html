@@ -32,10 +32,14 @@ button:hover,button:focus-visible{background:var(--g);color:#000}
 .er{color:var(--red);font-weight:bold}
 blockquote{border-left:3px solid var(--dim);margin:10px 0;padding-left:12px;font-style:italic;color:#a3ffc2}
 .ut{font-size:.8em;color:var(--dim)}
+#tbar{position:fixed;top:0;left:0;right:0;z-index:50;background:#000;border-bottom:3px solid var(--warn);color:var(--warn);text-align:center;font-size:1.5em;font-weight:bold;padding:10px;letter-spacing:2px}
+#tbar.lo{color:#fff;background:var(--red);border-color:#fff}
+body.timed{padding-top:72px}
 ol.lg{padding-left:20px}
 </style>
 </head>
 <body>
+<div id="tbar" role="timer" hidden></div>
 <div class="crt">
  <div class="hd">Morton Thiokol / NASA Decision Terminal - Jan 1986</div>
  <div class="inv"><div class="it">Available Documents in Dossier:</div><div class="dl" id="dl"></div></div>
@@ -47,10 +51,11 @@ const $=id=>document.getElementById(id);
 const UNL={p1:[5,11,28,55],p2:[12,86],p3:[4,24],au:[15,51],epi:[73]};
 const DEC=['p2','p3','cau','au','p4'];
 const CREW='Scobee, Smith, Onizuka, Resnik, McNair, McAuliffe and Jarvis';
-let S,CH=[],T=null;
+let S,CH=[],T=null,TL=60;
 
 function init(){S={sc:'p1',docs:[],nw:[],log:[],f:{},err:'',tries:0,cp:null};enter('p1');}
 function enter(id){
+  if(id==='p4'&&!S.f.tried)TL=60;
   S.sc=id;
   const u=(UNL[id]||[]).filter(d=>!S.docs.includes(d));
   S.docs.push(...u);S.nw=u;
@@ -59,9 +64,17 @@ function enter(id){
 }
 function rewind(){
   const c=JSON.parse(S.cp);
-  S.sc=c.sc;S.docs=c.docs;S.f=c.f;S.log=c.log;S.nw=[];S.err='';render();
+  S.sc=c.sc;S.docs=c.docs;S.f=c.f;S.log=c.log;S.nw=[];S.err='';if(S.sc==='p4')TL=60;render();
 }
 function stopT(){if(T){clearInterval(T);T=null}}
+function hideT(){stopT();$('tbar').hidden=true;document.body.classList.remove('timed')}
+function drawT(){const b=$('tbar');b.textContent='COUNTDOWN TO LIFT-OFF: '+TL+' SECONDS';b.className=TL<=15?'lo':''}
+function startT(){
+  if($('ut').checked){hideT();return}
+  $('tbar').hidden=false;document.body.classList.add('timed');drawT();
+  if(T)return;
+  T=setInterval(()=>{TL--;drawT();if(TL<=0){stopT();S.log.push('Final: ran out of time without acting');out('timer')}},1000);
+}
 function updDocs(){
   const dl=$('dl');dl.innerHTML='';
   [...S.docs].sort((a,b)=>a-b).forEach(n=>{
@@ -70,7 +83,7 @@ function updDocs(){
   });
 }
 function render(){
-  stopT();
+  if(S.sc!=='p4')hideT();
   updDocs();
   (SC[S.sc]||outScr)();
   $('scr').focus({preventScroll:true});
@@ -130,16 +143,15 @@ au(){
       {t:'"MTI recommends the launch proceed on 28 January" versus the document being signed by a Vice President.',f(){aud(0)}}]));
 },
 p4(){
-  const t=!$('ut').checked;
   show(`<p><b>[PHASE 4B: FINAL DECISION]</b></p><p>11:30 PM EST, January 27 to 8:00 AM EST, January 28, 1986</p>
-  ${t?'<p style="color:var(--warn);font-weight:bold">DECISION WINDOW: <span id="tm">60</span> seconds. Doing nothing counts as a choice.</p>':''}
+  <p>Doing nothing counts as a choice. The countdown stays visible at the top of the screen until you make a final decision.</p>
   <div class="pr">PRESSURE: three postponements and a scrub (Doc #86). A target of 24 flights per year (Docs #24, #15). Heavy press attention on the Teacher in Space mission, with the State of the Union scheduled for the evening of Jan 28. The Rogers Commission found no direct White House pressure; treat this as perceived pressure.</div>
   <p>Your authority in the company is exhausted. Challenger sits iced on Pad 39B. Lift-off is at 11:38 AM.</p>`+
   ch([...(S.f.tried?[]:[c('Phone NASA program leadership directly, bypassing Marshall management.','Final: chose to escalate above Level III',()=>esc())]),
       c('Leak the O-ring data to national news media.','Final: leaked data to the press',()=>out(S.f.ev?'press_ok':'press_fail')),
       c('Interfere with Thiokol launch-support data links to force an automatic hold.','Final: tried to sabotage launch data links',()=>out('sab')),
       c('Accept the override and write detailed internal protest notes.','Final: accepted the override and wrote notes',()=>out('accept'))]));
-  if(t){let n=60;T=setInterval(()=>{n--;const e=$('tm');if(e)e.textContent=n;if(n<=0){stopT();S.log.push('Final: ran out of time without acting');out('timer')}},1000)}
+  startT();
 }
 };
 
@@ -195,7 +207,7 @@ function pe(){
   :'Premature: you went outside the organization without trying NASA Level I/II first. External disclosure is ethically defensible only as a last resort, after internal escalation is exhausted. NSPE II.1.c also restricts disclosing employer information without consent.';
 }
 function out(k){
-  stopT();S.sc='out';S.k=k;S.nw=[];
+  hideT();S.sc='out';S.k=k;S.nw=[];
   const o=O[k];
   let un='';
   if(o.d){
