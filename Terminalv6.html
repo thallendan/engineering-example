@@ -62,13 +62,16 @@ function rewind(){
   S.sc=c.sc;S.docs=c.docs;S.f=c.f;S.log=c.log;S.nw=[];S.err='';render();
 }
 function stopT(){if(T){clearInterval(T);T=null}}
-function render(){
-  stopT();
+function updDocs(){
   const dl=$('dl');dl.innerHTML='';
   [...S.docs].sort((a,b)=>a-b).forEach(n=>{
     const d=document.createElement('div');d.className='db'+(S.nw.includes(n)?' hl':'');
     d.textContent='Doc #'+n;dl.appendChild(d);
   });
+}
+function render(){
+  stopT();
+  updDocs();
   (SC[S.sc]||outScr)();
   $('scr').focus({preventScroll:true});
 }
@@ -194,8 +197,15 @@ function pe(){
 function out(k){
   stopT();S.sc='out';S.k=k;S.nw=[];
   const o=O[k];
+  let un='';
+  if(o.d){
+    if(!S.docs.includes(73))S.docs.push(73);
+    S.nw=[73];
+    un='<p style="color:var(--warn);font-weight:bold">NEW DOCUMENT UNLOCKED: Doc #73 (the account of the explosion 73 seconds after launch).</p>';
+  }
+  updDocs();
   const x=[S.f.spoke===0?'You said nothing at 2:30 PM, which weakened your position later.':'',S.f.ref?'On the record: you refused to endorse the launch recommendation (as Allan McDonald did).':''].filter(Boolean).join(' ');
-  show(`<p><b>[RESULT: ${o.t}]</b></p><p>${o.n()}</p>${x?`<p>${x}</p>`:''}
+  show(`<p><b>[RESULT: ${o.t}]</b></p><p>${o.n()}</p>${un}${x?`<p>${x}</p>`:''}
   <p><b>BENEFITS:</b> ${o.b}</p><p class="er">CONSEQUENCES: ${o.c}</p>
   <div class="eb"><h4>Engineering Ethics Principle</h4><p>${typeof o.e=='function'?o.e():o.e}</p></div><br>
   <button onclick="rewind()">REWIND TO LAST DECISION</button><button onclick="enter('epi')">WHAT ACTUALLY HAPPENED</button><button onclick="init()">RESTART</button>`);
