@@ -32,6 +32,13 @@ button:hover,button:focus-visible{background:var(--g);color:#000}
 .er{color:var(--red);font-weight:bold}
 blockquote{border-left:3px solid var(--dim);margin:10px 0;padding-left:12px;font-style:italic;color:#a3ffc2}
 .ut{font-size:.8em;color:var(--dim)}
+.sv{width:100%;max-width:760px;height:auto;display:block;margin:12px auto}
+.sv .l{fill:none;stroke:var(--g);stroke-width:1.5}
+.sv .h{fill:none;stroke:var(--warn);stroke-width:2.5}
+.sv text{fill:var(--g);font:11px 'Courier New',monospace}
+.sv .wt{fill:var(--warn)}
+.fig{font-size:.8em;color:var(--dim);text-align:center;margin-top:0}
+
 #tbar{position:fixed;top:0;left:0;right:0;z-index:50;background:#000;border-bottom:3px solid var(--warn);color:var(--warn);text-align:center;font-size:1.5em;font-weight:bold;padding:10px;letter-spacing:2px}
 #tbar.lo{color:#fff;background:var(--red);border-color:#fff}
 body.timed{padding-top:72px}
@@ -53,7 +60,7 @@ const DEC=['p2','p3','cau','au','p4'];
 const CREW='Scobee, Smith, Onizuka, Resnik, McNair, McAuliffe and Jarvis';
 let S,CH=[],T=null,TL=60;
 
-function init(){S={sc:'p1',docs:[],nw:[],log:[],f:{},err:'',tries:0,cp:null};enter('p1');}
+function init(skip){S={sc:'p1',docs:[],nw:[],log:[],f:{},err:'',tries:0,cp:null};enter(skip?'p1':'intro');}
 function enter(id){
   if(id==='p4'&&!S.f.tried)TL=60;
   S.sc=id;
@@ -96,6 +103,38 @@ function ch(a){
 function c(t,l,fn){return{t,f(){S.log.push(l);fn()}}}
 
 const SC={
+intro(){
+  show(`<p><b>[BRIEFING: READ BEFORE YOU BEGIN]</b></p>
+  <p><b>WHO IS THIOKOL?</b> Morton Thiokol, Inc. is a private company that designs and builds the Space Shuttle's two Solid Rocket Boosters (SRBs): the large rockets on either side of the orange fuel tank that provide most of the thrust at lift-off. NASA buys them. Thiokol builds them at its Wasatch Division in Utah, and Marshall Space Flight Center manages the booster project for NASA. In NASA's management structure, contractors like Thiokol sit at "Level IV" (you will see the full chart later).</p>
+  <svg class="sv" viewBox="0 0 700 280" role="img" aria-label="Schematic of a Solid Rocket Booster with four segments, three field joints, and a cross-section of the aft field joint showing a primary and a secondary O-ring with hot gas on the inside.">
+   <path class="l" d="M100 60H520V120H100Q45 120 35 90Q45 60 100 60Z"/>
+   <path class="l" d="M520 70L575 50V130L520 110Z"/>
+   <path class="l" d="M190 60V120M300 60V120M410 60V120"/>
+   <rect class="h" x="400" y="54" width="20" height="72" rx="4"/>
+   <text x="35" y="45">NOSE FAIRING</text><text x="145" y="94" text-anchor="middle">FWD</text><text x="245" y="94" text-anchor="middle">CENTER</text>
+   <text x="355" y="94" text-anchor="middle">CENTER</text><text x="465" y="94" text-anchor="middle">AFT</text><text x="548" y="146" text-anchor="middle">NOZZLE</text>
+   <text x="300" y="45" text-anchor="middle">FIELD JOINTS (SEGMENT CONNECTIONS)</text>
+   <text x="35" y="148">149 FT LONG, 12 FT WIDE (DOC #12)</text>
+   <path class="h" d="M410 126L450 170"/>
+   <text class="wt" x="462" y="164">AFT FIELD JOINT, CROSS-SECTION</text>
+   <rect class="l" x="350" y="172" width="90" height="82"/><rect class="l" x="460" y="172" width="90" height="82"/>
+   <circle class="h" cx="450" cy="192" r="7"/><circle class="h" cx="450" cy="220" r="7"/>
+   <text x="562" y="196">SECONDARY O-RING</text><text x="562" y="224">PRIMARY O-RING</text>
+   <text x="562" y="246">TOP: OUTSIDE</text><text x="562" y="260">BOTTOM: INSIDE</text>
+   <path class="l" d="M450 268V248M446 254L450 246L454 254"/><text x="450" y="279" text-anchor="middle">HOT GAS</text>
+  </svg>
+  <p class="fig">Fig. A: simplified schematic of a Solid Rocket Booster. See Doc #12 for NASA's cutaway drawing.</p>
+  <p><b>WHO ARE YOU?</b> An engineer at Thiokol's Wasatch Division who works on the boosters. You are not a NASA manager and you cannot order or cancel a launch. You can analyze data, speak in meetings and teleconferences, and decide how far to take a concern. Thiokol management decides Thiokol's official position; NASA managers decide whether the Shuttle launches.</p>
+  <p><b>THE SITUATION:</b> It is January 1986. NASA is preparing to launch the Space Shuttle Challenger on mission 51-L, carrying seven crew members, including schoolteacher Christa McAuliffe, the first "Teacher in Space." The launch has already slipped several times. Each booster is built from sections joined at <b>field joints</b>, which are sealed by rubber <b>O-rings</b> that must flex into place to stop hot gas from escaping. An unusually cold night is forecast. The question is whether the cold affects those seals, and what you will do about it.</p>
+  <p><b>HOW THIS WORKS:</b></p>
+  <ul>
+  <li>The documents in your <b>Dossier</b> are on your printed handouts. Each number that appears in the dossier box above is a document you should read.</li>
+  <li>At each phase you make a choice. Real engineers faced uncertain data and real pressure, so no option is risk-free.</li>
+  <li>In the last phase a countdown clock runs, and doing nothing counts as a choice.</li>
+  <li>After any outcome you can rewind to try a different decision, or read what actually happened. Your choices are logged for class discussion.</li>
+  </ul>
+  <button onclick="enter('p1')">BEGIN PHASE 1</button>`);
+},
 p1(){
   show(`<p><b>[PHASE 1: SRB JOINT ANALYSIS]</b></p>
   <p>LOCATION: Morton Thiokol Wasatch Division, Utah</p>
@@ -220,7 +259,7 @@ function out(k){
   show(`<p><b>[RESULT: ${o.t}]</b></p><p>${o.n()}</p>${un}${x?`<p>${x}</p>`:''}
   <p><b>BENEFITS:</b> ${o.b}</p><p class="er">CONSEQUENCES: ${o.c}</p>
   <div class="eb"><h4>Engineering Ethics Principle</h4><p>${typeof o.e=='function'?o.e():o.e}</p></div><br>
-  <button onclick="rewind()">REWIND TO LAST DECISION</button><button onclick="enter('epi')">WHAT ACTUALLY HAPPENED</button><button onclick="init()">RESTART</button>`);
+  <button onclick="rewind()">REWIND TO LAST DECISION</button><button onclick="enter('epi')">WHAT ACTUALLY HAPPENED</button><button onclick="init(1)">RESTART</button>`);
 }
 function outScr(){if(S.sc=='out')out(S.k)}
 SC.epi=function(){
@@ -242,7 +281,7 @@ SC.epi=function(){
   <p><b>The dissenter:</b> Allan McDonald refused to sign the launch recommendation. After he told the Rogers Commission what happened, his company stripped him of duties and isolated him. When Chairman William Rogers learned of it, he publicly rebuked Thiokol management and demanded McDonald be reinstated. McDonald was then placed in charge of the task force redesigning the boosters, so the corrections were carried out before the next Shuttle flew.</p>
   <div class="eb"><h4>Your Decision Log</h4><ol class="lg">${S.log.map(l=>`<li>${l}</li>`).join('')}</ol></div>
   <p><b>REFLECT:</b></p><ol class="lg"><li>Who had authority to stop the launch, and who actually knew the facts?</li><li>What would "proof it is safe" have required, and who should carry that burden?</li><li>What pressures did you feel in the simulation, and which are present in your own workplace?</li></ol>
-  <button onclick="rewind()">REWIND TO LAST DECISION</button><button onclick="navigator.clipboard&&navigator.clipboard.writeText(S.log.join('\\n'))">COPY MY LOG</button><button onclick="init()">RESTART</button>`);
+  <button onclick="rewind()">REWIND TO LAST DECISION</button><button onclick="navigator.clipboard&&navigator.clipboard.writeText(S.log.join('\\n'))">COPY MY LOG</button><button onclick="init(1)">RESTART</button>`);
 };
 init();
 </script>
