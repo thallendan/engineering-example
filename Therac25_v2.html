@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medical Device Safety Case Workbench</title>
+<style>
+:root{--bg:#eef3f6;--card:#fff;--tx:#17252e;--mu:#5b6b75;--ac:#0b6e8a;--ac2:#d8eef4;--bd:#cfdbe1;--wn:#b25e00;--wb:#fff4e0;--rd:#b3261e;--eb:#eaf4ff}
+@media(prefers-color-scheme:dark){:root{--bg:#10181d;--card:#18232a;--tx:#e6eef2;--mu:#9bb0bb;--ac:#4fc3e0;--ac2:#173843;--bd:#2c3d47;--wn:#ffb04d;--wb:#3a2a10;--rd:#ff8a80;--eb:#12293d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--ac);color:#fff;padding:14px 20px;font-weight:600;letter-spacing:.3px}
+@media(prefers-color-scheme:dark){header{color:#06222b}}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+.st{display:flex;gap:4px;margin-bottom:14px}
+.st div{flex:1;height:6px;border-radius:3px;background:var(--bd)}
+.st div.on{background:var(--ac)}
+.lay{display:grid;grid-template-columns:200px 1fr;gap:16px}
+@media(max-width:700px){.lay{grid-template-columns:1fr}}
+.side,.main{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px}
+.side h3{margin:0 0 10px;font-size:.8em;text-transform:uppercase;letter-spacing:1px;color:var(--mu)}
+.dl{display:flex;flex-wrap:wrap;gap:8px}
+.db{background:var(--ac2);border:1px solid var(--bd);border-radius:6px;padding:3px 10px;font-weight:600;font-size:.9em}
+.db.hl{outline:3px solid var(--wn);animation:p 1.4s infinite alternate}
+@keyframes p{to{outline-offset:3px}}
+@media(prefers-reduced-motion:reduce){.db.hl{animation:none}}
+.main{min-height:340px;outline:none}
+.tag{display:inline-block;background:var(--ac2);color:var(--ac);border-radius:20px;padding:2px 12px;font-size:.8em;font-weight:700;margin-bottom:8px}
+h2{margin:.2em 0 .4em;font-size:1.25em}
+.main p{margin:.6em 0}
+input[type=text]{border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:6px;padding:8px;width:130px;font:inherit}
+label{display:block;margin:8px 0}
+button{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer;margin:4px 6px 4px 0}
+@media(prefers-color-scheme:dark){button{color:#06222b}}
+button.sec{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+button:focus-visible{outline:3px solid var(--wn)}
+.cg{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.cb{background:var(--card);color:var(--tx);border:1px solid var(--bd);text-align:left;font-weight:400;padding:12px 14px;margin:0}
+.cb:hover{border-color:var(--ac);background:var(--ac2)}
+.pr{background:var(--wb);border-left:5px solid var(--wn);padding:10px 12px;border-radius:6px;font-size:.92em;margin:12px 0}
+.er{color:var(--rd);font-weight:600}
+.eb{background:var(--eb);border-left:5px solid var(--ac);border-radius:6px;padding:12px 14px;margin:14px 0}
+.eb h4{margin:0 0 6px;font-size:.85em;text-transform:uppercase;letter-spacing:1px;color:var(--ac)}
+.eb p{margin:.3em 0;font-size:.93em}
+blockquote{margin:.6em 0;padding-left:12px;border-left:3px solid var(--bd);color:var(--mu);font-style:italic}
+.ut{font-size:.85em;color:var(--mu);margin-top:10px}
+.sv{width:100%;max-width:720px;height:auto;display:block;margin:12px auto}
+.sv .l{fill:none;stroke:var(--tx);stroke-width:1.5}
+.sv .f{fill:var(--ac2);stroke:var(--ac);stroke-width:1.5}
+.sv .a{fill:none;stroke:var(--wn);stroke-width:2.5;stroke-dasharray:6 4}
+.sv text{fill:var(--tx);font:12px system-ui,sans-serif}
+.sv .m{fill:var(--mu);font-size:11px}
+.fig{font-size:.85em;color:var(--mu);text-align:center;margin-top:0}
+
+</style>
+</head>
+<body>
+<header>Medical Device Safety Case Workbench &middot; AECL Medical &middot; Quality &amp; Safety</header>
+<div class="wrap">
+ <div class="st" id="st" aria-hidden="true"></div>
+ <div class="lay">
+  <aside class="side"><h3>Case File</h3><div class="dl" id="dl"></div><p class="ut">Match each number to your printed document.</p></aside>
+  <main class="main" id="scr" tabindex="-1"></main>
+ </div>
+ <label class="ut"><input type="checkbox" id="ut"> Untimed mode (no countdown)</label>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const UNL={p1:[7,12,19],p2:[24,28],p3:[33,37],p3b:[41],p4:[46,50],p5:[54,58],epi:[63,70]};
+const DEC=['p2','p3','au','p3b','p4','p5','p6'];
+const PH=['p1','p2','p3','p3b','p4','p5','p6'];
+let S,CH=[],T=null;
+function init(skip){S={sc:'p1',docs:[],nw:[],log:[],f:{g:0},err:'',tries:0,cp:null};enter(skip?'p1':'intro')}
+function enter(id){S.sc=id;const u=(UNL[id]||[]).filter(d=>!S.docs.includes(d));S.docs.push(...u);S.nw=u;
+ if(DEC.includes(id))S.cp=JSON.stringify({sc:id,docs:S.docs,f:S.f,log:S.log});render()}
+function rewind(){const c=JSON.parse(S.cp);S.sc=c.sc;S.docs=c.docs;S.f=c.f;S.log=c.log;S.nw=[];S.err='';render()}
+function stopT(){if(T){clearInterval(T);T=null}}
+function updDocs(){const dl=$('dl');dl.innerHTML='';[...S.docs].sort((a,b)=>a-b).forEach(n=>{const d=document.createElement('div');d.className='db'+(S.nw.includes(n)?' hl':'');d.textContent='Doc #'+n;dl.appendChild(d)})}
+function render(){stopT();updDocs();
+ const i=PH.indexOf(S.sc==='au'?'p3':S.sc);$('st').innerHTML=PH.map((p,j)=>`<div class="${i>=j?'on':''}"></div>`).join('');
+ (SC[S.sc]||outScr)();$('scr').focus({preventScroll:true})}
+function show(h){$('scr').innerHTML=h}
+function ch(a){CH=[...a].sort(()=>Math.random()-.5);return '<div class="cg">'+CH.map((x,i)=>`<button class="cb" onclick="CH[${i}].f()">${'ABCD'[i]}. ${x.t}</button>`).join('')+'</div>'}
+function c(t,l,fn,g){return{t,f(){S.log.push(l);if(g)S.f.g++;fn()}}}
+const tg=(t,d)=>`<span class="tag">${t}</span><h2>${d}</h2>`;
+const PR='<div class="pr"><b>Pressures:</b> eleven machines are in use (five in the US, six in Canada). One machine that does both electrons and X-rays is a selling point, and leaving out duplicate safety hardware saved money. At the time, only the makers of medical devices had to report problems to the government, not hospitals. A later government study found the FDA knew of under 1 percent of serious hospital problems.</div>';
+
+const SC={
+intro(){show(tg('BRIEFING','Read this first')+`<p><b>WHAT IS THE THERAC-25?</b> A radiation therapy machine. It aims a strong beam of electrons, or X-rays made from them, at a cancer tumor to destroy it while sparing healthy tissue. Doctors measure radiation in <b>rads</b>. A normal single treatment is about 200 rads. 500 rads to the whole body kills half of the people exposed. The Therac-25 is run by a computer, and the operator types the treatment plan at a console outside the room.</p><svg class="sv" viewBox="0 0 700 330" role="img" aria-label="Schematic of the Therac-25: a treatment room with a treatment head, beam, and patient table; a control room with an operator console and computer; and the three turntable positions: electron mode, X-ray mode, and field-light position.">
+<rect class="l" x="10" y="10" width="410" height="190" rx="8"/><text x="20" y="26">TREATMENT ROOM (SHIELDED)</text>
+<rect class="l" x="440" y="10" width="250" height="190" rx="8"/><text x="450" y="26">CONTROL ROOM</text>
+<rect class="f" x="70" y="45" width="150" height="40" rx="14"/><text x="145" y="70" text-anchor="middle">Therac-25 head</text>
+<circle class="f" cx="145" cy="98" r="13"/><text class="m" x="165" y="102">turntable</text>
+<path class="a" d="M145 112V145"/><rect class="f" x="60" y="152" width="170" height="18" rx="6"/>
+<text class="m" x="145" y="190" text-anchor="middle">Patient table (patient alone in the room)</text>
+<rect class="f" x="460" y="60" width="100" height="60" rx="6"/><text x="510" y="86" text-anchor="middle">Operator</text><text x="510" y="102" text-anchor="middle">console</text>
+<rect class="f" x="585" y="60" width="95" height="60" rx="6"/><text x="632" y="86" text-anchor="middle">Computer</text><text x="632" y="102" text-anchor="middle">(PDP-11)</text>
+<path class="l" d="M560 90H585"/><path class="a" d="M632 60V38H145V45"/>
+<text class="m" x="330" y="32" text-anchor="middle">software commands the machine</text>
+<text class="m" x="632" y="140" text-anchor="middle">software is the</text><text class="m" x="632" y="155" text-anchor="middle">safety system</text>
+<text x="10" y="226" font-weight="600">The turntable rotates one of three devices into the beam path:</text>
+<rect class="f" x="10" y="238" width="215" height="76" rx="8"/><text x="117" y="260" text-anchor="middle" font-weight="600">ELECTRON MODE</text><text class="m" x="117" y="280" text-anchor="middle">magnets spread out the beam</text><text class="m" x="117" y="296" text-anchor="middle">dose meter checks the dose</text>
+<rect class="f" x="242" y="238" width="215" height="76" rx="8"/><text x="350" y="260" text-anchor="middle" font-weight="600">X-RAY MODE</text><text class="m" x="350" y="280" text-anchor="middle">metal target and flattener</text><text class="m" x="350" y="296" text-anchor="middle">beam about 100 times stronger</text>
+<rect class="f" x="475" y="238" width="215" height="76" rx="8"/><text x="582" y="260" text-anchor="middle" font-weight="600">FIELD-LIGHT POSITION</text><text class="m" x="582" y="280" text-anchor="middle">mirror checks alignment</text><text class="m" x="582" y="296" text-anchor="middle">no beam, no dose meter</text>
+</svg>
+<p class="fig">Fig. A: simplified schematic of the Therac-25, not to scale.</p>
+<p><b>WHO IS AECL?</b> Atomic Energy of Canada Limited, a company owned by the Canadian government and known mostly for nuclear technology. Its medical division built the Therac-25. Older models (the Therac-6 and Therac-20) had built-in physical safety devices called <b>hardware interlocks</b>. They work even if the software fails. The Therac-25 depends much more on software for safety.</p>
+<p><b>WHO ARE YOU?</b> A systems and quality engineer at AECL Medical in 1985. Hospitals call you with problems. You help review safety documents, letters to customers, and replies to government regulators. You cannot overrule your bosses, but your analysis, your writing, and your willingness to speak up all matter.</p>
+<p><b>THE SITUATION:</b> Eleven machines are in use in the US and Canada. As far as you know, the record is fine. Over the next two years you will hear about patients with burns and overdoses. Each time, you decide what to believe, what to say, and who to tell.</p>
+<p><b>HOW THIS WORKS:</b></p><ul><li>Your printed documents match the numbers in the Case File on the left. Read each one when it shows up.</li><li>At each step you make a choice. No choice is risk-free, and the facts are often unclear, as they were for the real engineers.</li><li>In the last step a countdown runs. Doing nothing counts as a choice.</li><li>After an ending you can go back, and your choices are saved for class discussion.</li></ul>
+<button onclick="enter('p1')">Start Phase 1</button>`)},
+p1(){show(tg('PHASE 1 &middot; GETTING STARTED','Review the safety file')+`<p><b>YOUR JOB:</b> Engineer at AECL Medical, reviewing the Therac-25 file. The machine gives electrons or X-rays. If the turntable is in the wrong position or the energy is wrong, a patient can get a huge overdose.</p>
+<p>Read Docs #7, #12 and #19. Then answer two questions:</p>
+<form onsubmit="chk(event)"><label>In 1983, AECL's chart of what could go wrong said "the computer picks the wrong energy" had a chance of 1 in 10<sup>N</sup>. What is N? <input type="text" id="a" inputmode="numeric" autocomplete="off"></label>
+<label>How many hours of testing the whole system together made up the software testing? <input type="text" id="b" inputmode="numeric" autocomplete="off"></label><button type="submit">Submit</button></form>${S.err?`<p class="er" role="alert">${S.err}</p>`:''}`)},
+p2(){show(tg('PHASE 2 &middot; JUNE 1985','A phone call from Georgia')+`<p>Tim Still, the hospital physicist at Kennestone in Marietta, Georgia, calls you. A patient says the machine "burned" her. She felt strong heat when the beam came on. He asks: could the Therac-25 fire in electron mode <i>without spreading the beam out</i>? You have Docs #24 and #28.</p>
+<p><b>How do you handle the call?</b></p>`+ch([
+c('Treat it as a possible overdose: open a file, ask the hospital to keep the machine settings and records, and tell AECL\'s quality department.','June 1985: opened an incident file and escalated',()=>enter('p3'),1),
+c('Tell him that is not possible and end the call.','June 1985: told the physicist it was not possible',()=>{S.f.dis=1;enter('p3')}),
+c('Ask him to call back with more data, but do nothing official.','June 1985: asked for more data, no formal action',()=>enter('p3'))]))},
+p3(){show(tg('PHASE 3 &middot; AUGUST 1985','Hamilton: a letter to customers')+`<p>On July 26 in Hamilton, Ontario, a patient had five failed tries at one treatment. Each time the screen said "no dose" and the operator pressed P to continue. She later died of cancer, but she was estimated to have received 13,000 to 17,000 rads (Doc #33). AECL thinks a faulty switch caused it and says safety is much better now (Doc #37).</p>
+${S.f.dis?'<p>The Kennestone call you ended earlier is a second report you now have to explain.</p>':''}${PR}
+<p><b>You review the letter that will go to US customers. What should it say?</b></p>`+ch([
+c('Say a patient was badly overdosed, say the cause is unknown, and recommend stopping use until an independent position check is installed.','Aug 1985: full disclosure and recommended suspending use',()=>enter('au'),1),
+c('Ask customers to check the dose meter position by eye and stop if they see an H-tilt error. Do not mention a patient injury.','Aug 1985: technical check notice, no injury disclosure',()=>enter('au')),
+c('Wait to send anything until the exact cause is known.','Aug 1985: held the notice until cause confirmed',()=>enter('au'))]))},
+au(){show(tg('PHASE 3 &middot; CHECK THE FACTS','Test AECL\'s own claim')+`<p>Compare AECL's analysis with its own conclusions in Doc #37.</p><p><b>Which pair of statements most clearly weakens the claim that safety is much better?</b></p>`+ch([
+{t:'"Safety is better by at least five orders of magnitude (100,000 times)" versus "we cannot be firm on the cause" and a switch test that was "inconclusive."',f(){aud(1)}},
+{t:'"A one-bit error can confuse the position reading" versus "we redesigned the position code."',f(){aud(0)}},
+{t:'"We added software checks for the turntable moving" versus "we forced the error conditions in testing."',f(){aud(0)}}]))},
+p3b(){show(tg('PHASE 3 &middot; NOVEMBER 1985','The regulator\'s letter')+`<p>Canada's radiation regulator, an outside consultant, and the Hamilton clinic's lawyer all ask for the same fixes (Doc #41). First, turn dose problems into a "suspend" that the operator cannot skip by pressing P. Second, add a separate position sensor that checks the turntable on its own. Kennestone's patient has also sued AECL.</p><p><b>What do you recommend?</b></p>`+ch([
+c('Do all of it: change pauses into suspends and add a separate position sensor to every machine.','Nov 1985: recommended full compliance with the regulator',()=>enter('p4'),1),
+c('Fix the switch and cut the number of retries from five to three, but add no separate sensor.','Nov 1985: partial fix (fewer retries, no independent interlock)',()=>enter('p4')),
+c('Argue with the regulator, pointing to the safety improvement AECL already claims.','Nov 1985: disputed the regulator',()=>enter('p4'))]))},
+p4(){show(tg('PHASE 4 &middot; MARCH-APRIL 1986','Tyler, Texas')+`<p>Two patients at East Texas Cancer Center are overdosed within weeks (Doc #46). After the first, AECL said the error message could not mean an overdose and suggested an electric shock. The machine went back into use on April 7. After the second, the hospital physicist repeats the problem. It happens when the operator <i>edits the treatment plan quickly</i> (Doc #50).</p>
+<p><b>You write the notice to all customers. What should it do?</b></p>`+ch([
+c('Describe the defect and the overdose danger, say it is urgent, and recommend stopping use until a fix is installed.','Apr 1986: full-disclosure notice, recommended stopping use',()=>enter('p5'),1),
+c('Tell customers to disable the cursor-up key and not use it, with no explanation of the danger.','Apr 1986: disable-the-key notice, no hazard explained',()=>enter('p5')),
+c('Wait until you know the full root cause before notifying customers.','Apr 1986: waited for full root cause',()=>enter('p5'))]))},
+p5(){show(tg('PHASE 5 &middot; OCTOBER 1986','The regulator checks your fix plan')+`<p>The US Food and Drug Administration (FDA) says AECL's April letter was not good enough, and now questions your June fix plan (Docs #54, #58). The plan has no software specifications, no test plan, and no description of how software quality is checked. AECL has a patch ready for the specific typing problem. It is tempting to call it "the last bug."</p><p><b>What do you recommend?</b></p>`+ch([
+c('Commit to an independent safety review of the whole system, including software, plus physical safety devices, full documents, and a test plan, before saying the machine is safe.','Oct 1986: recommended a full system safety analysis',()=>enter('p6'),1),
+c('Say the typing problem is fixed and go back to normal use.','Oct 1986: declared the problem fixed',()=>enter('p6')),
+c('Send the FDA the minimum paperwork and keep to the schedule.','Oct 1986: sent minimal paperwork to the FDA',()=>enter('p6'))]))},
+p6(){const t=!$('ut').checked;
+show(tg('PHASE 6 &middot; DECEMBER 1986','Final decision')+`${t?'<p class="er">You have <span id="tm">60</span> seconds. Doing nothing counts as a choice.</p>':''}
+<p>Management plans another small patch plus new rules for operators. You think the design still depends too much on software. Machines are treating patients today.</p>${PR}`+ch([
+...(S.f.tried?[]:[c('Go to AECL\'s top managers with a written danger analysis. Demand the full fix plan before any more patient treatments.','Final: escalated to AECL executives',()=>esc())]),
+c('Report directly to the regulators (the FDA and Health Canada) with your evidence.','Final: reported to regulators',()=>out(S.f.ev?'reg_ok':'reg_fail')),
+c('Quietly write your own software patch and install it on machines without a formal review.','Final: deployed an unreviewed patch',()=>out('rogue')),
+c('Accept the patch plan and write a memo with your worries.','Final: accepted the plan and wrote a memo',()=>out('accept'))]));
+if(t){let n=60;T=setInterval(()=>{n--;const e=$('tm');if(e)e.textContent=n;if(n<=0){stopT();S.log.push('Final: ran out of time without acting');out('timer')}},1000)}}
+};
+function chk(e){e.preventDefault();const a=parseInt($('a').value),b=parseInt(($('b').value||'').replace(/,/g,''));
+ if(a===11&&b===2700){S.err='';S.tries=0;enter('p2');return}
+ S.tries++;S.err=S.tries==1?'Not quite. Read the safety chart and the software testing documents again.':S.tries==2?'Hint: Doc #12 gives the chance, and Doc #19 gives the testing hours.':'Hint: N is the small number after "10" in Doc #12. The testing hours are in the second paragraph of Doc #19.';render()}
+function aud(ok){S.f.ev=ok;S.log.push('Check of Doc #37: '+(ok?'found the contradiction':'missed the contradiction'));
+ show((ok?'<span class="tag">CORRECT</span><p>AECL claimed safety was better by at least five orders of magnitude (100,000 times) while admitting it could not be firm about the cause and that its switch test was inconclusive. You cannot claim that exact an improvement when you do not know the cause. You now have a clear, specific argument.</p>':'<span class="tag">NOT THE KEY CONTRADICTION</span><p>Those pairs describe the redesign, not a conflict. The real conflict: AECL claimed a 100,000-times safety gain while admitting it could not find the cause. You have a worry but no sharp argument.</p>')+'<button onclick="enter(\'p3b\')">Continue</button>')}
+function esc(){
+ if(S.f.ev&&S.f.g>=2){out('esc_ok');return}
+ S.f.tried=1;show(tg('FINAL','Heard, but ignored')+`<p>The managers listen politely. ${S.f.ev?'':'You have no clear proof. '}${S.f.g<2?'You also have few earlier warnings on record. ':''}They decide the patch plan is enough and ask you to support it. You still have time.</p><button onclick="enter('p6')">Continue</button>`)}
+const dis=x=>`${x||''}On January 17, 1987, at Yakima, Washington, a counter resets to zero during setup. A safety check is skipped, and the full-strength beam fires with the turntable in the wrong position. The patient is badly burned and dies in April.`;
+const NS='Engineers\' code of ethics (NSPE), Fundamental Canon 1: put public safety, health, and welfare first. The software engineers\' code (IEEE-CS/ACM) 1.03 says to approve software only if you honestly believe it is safe and well tested. ';
+function pe(){return S.f.tried?'Going to regulators is defended as a last resort, when inside channels fail and harm continues. You tried the executives first. NSPE II.1.c says not to share an employer\'s information without permission unless the law or the Code requires it, so you still take a risk.':'Too early: you went to regulators without first trying to change things inside the company. Going outside is easiest to defend after inside options fail. NSPE II.1.c also says not to share an employer\'s information without permission.'}
+const O={
+accept:{d:1,t:'PATCH PLAN GOES AHEAD',n:()=>dis('The small patch ships. '),b:'No fight with management, and a written record of your worry.',c:'The counter problem and the heavy reliance on software remain. A patient dies.',e:NS+'A memo records your worry, but NSPE II.1.a says to tell other proper authority when you are overruled and lives are at risk. This is also the "last bug" mistake: assuming the newest fix ends the problem without proof.'},
+rogue:{d:1,t:'UNREVIEWED PATCH INSTALLED',n:()=>dis('Your unreviewed change does not fix the real defect and adds new unknown risk. '),b:'You acted quickly.',c:'Changing a safety system with no review or testing repeats the original mistake. You face professional and legal trouble.',e:NS+'Good intentions do not replace review. The software engineers\' code (3.10) says to make sure software is tested, debugged, and reviewed enough.'},
+timer:{d:1,t:'NO DECISION MADE',n:()=>dis('The time runs out and you do nothing. '),b:'None.',c:'A patient dies.',e:'Doing nothing is a choice. '+NS},
+reg_fail:{d:1,t:'REPORT FILED, TOO LATE',n:()=>dis('The regulators ask for documents. With no clear technical case, and with AECL\'s claim on file, nothing is forced before the accident. '),b:'You followed your conscience and made a record with the regulators.',c:'Risk to your career and legal trouble, and the patient is not protected.',e:()=>pe()},
+reg_ok:{d:0,t:'REGULATORS ACT',n:()=>'You give regulators a concrete case: the contradiction in AECL\'s claim and the pattern of incidents. They press AECL to take machines out of use until physical safety devices and a documented test plan are in place.',b:'Prevents more harm.',c:'You will likely face payback and legal risk, and AECL\'s reputation suffers.',e:()=>pe()},
+esc_ok:{d:0,t:'FIX PLAN APPROVED',n:()=>'You show executives the contradiction in the safety claim and the record of incidents. They approve a full fix plan: independent hardware safety devices, a turntable position sensor, doses that cannot be resumed after an error, and documented testing. Machines stay out of patient use until the fixes are installed.',b:'Prevents more harm by using the authority that controls the decision.',c:'Cost, delay, and tension with management.',e:'NSPE II.1.a: tell the proper authority. Be careful about hindsight: in real life, the final plan came in 1987 after six accidents, and doing the right thing does not guarantee success.'}
+};
+function out(k){stopT();S.sc='out';S.k=k;S.nw=[];const o=O[k];let un='';
+ if(o.d){[63,70].forEach(d=>{if(!S.docs.includes(d))S.docs.push(d)});S.nw=[63,70];un='<p class="er">New documents unlocked: Doc #63 (Yakima records) and Doc #70 (accident summary).</p>'}
+ updDocs();
+ const x=S.f.dis?'<p>You told the Kennestone physicist in June 1985 that it was not possible. That call became part of the record.</p>':'';
+ show(tg('RESULT',o.t)+`<p>${o.n()}</p>${un}${x}<p><b>Good:</b> ${o.b}</p><p class="er">Bad: ${o.c}</p><div class="eb"><h4>Engineering ethics</h4><p>${typeof o.e=='function'?o.e():o.e}</p></div>
+ <button onclick="rewind()">Go back to the last choice</button><button class="sec" onclick="enter('epi')">What really happened</button><button class="sec" onclick="init(1)">Start over</button>`)}
+function outScr(){if(S.sc=='out')out(S.k)}
+SC.epi=function(){show(tg('DEBRIEF','What really happened')+`<p>Between June 1985 and January 1987, six known accidents gave patients huge overdoses from the Therac-25 (Docs #28, #33, #46, #63). Patients died or were badly hurt. The machines were recalled in 1987. A voluntary recall began in August 1985. AECL's fifth and final fix plan came on July 21, 1987, and the final safety analysis on November 3, 1988 (Doc #70).</p>
+<p>Lessons from the experts who studied it (Leveson and Turner): people got too comfortable; they assumed they understood the problem without proof (the "last bug" mistake); they relied only on software for safety; the system design was weak; documents were poor; old code was reused without checking it again; there were no error logs; and they ignored how operators actually work, since frequent error messages taught operators to press P and carry on.</p>
+<div class="eb"><h4>Your choices</h4><ol>${S.log.map(l=>`<li>${l}</li>`).join('')}</ol></div>
+<p><b>Think about it:</b></p><ol><li>What did hospitals, customers, and regulators deserve to be told, and when?</li><li>What would count as proof that the software was safe, and who should have to provide it?</li><li>Where in your own life could a "last bug" belief or a missing backup be hiding?</li></ol>
+<button onclick="rewind()">Go back to the last choice</button><button class="sec" onclick="navigator.clipboard&&navigator.clipboard.writeText(S.log.join('\\n'))">Copy my choices</button><button class="sec" onclick="init(1)">Start over</button>`)};
+init();
+</script>
+</body>
+</html>
