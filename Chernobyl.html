@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unit Safety Case File</title>
+<style>
+:root{--bg:#cfc7b2;--pp:#f1ead6;--ink:#2a2118;--mu:#6b5f4c;--rd:#8b1a1a;--bd:#8a7f63;--tb:#e3d9bc;--bl:#1f3a5f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Courier New',Courier,monospace;padding:14px}
+.wrap{max-width:960px;margin:0 auto;position:relative;z-index:1}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+.top b{letter-spacing:2px}
+.stamp{border:3px solid var(--rd);color:var(--rd);padding:2px 12px;font-weight:bold;letter-spacing:3px;transform:rotate(-3deg);opacity:.85}
+.lay{display:grid;grid-template-columns:190px 1fr;gap:14px}
+@media(max-width:700px){.lay{grid-template-columns:1fr}}
+.side,.main{background:var(--pp);border:2px solid var(--bd);box-shadow:3px 3px 0 rgba(0,0,0,.25);padding:14px}
+.side h3{margin:0 0 8px;font-size:.8em;letter-spacing:1px;text-transform:uppercase;color:var(--mu)}
+.dl{display:flex;flex-wrap:wrap;gap:6px}
+.db{background:var(--tb);border:1px solid var(--bd);padding:2px 9px;font-weight:bold;font-size:.9em}
+.db.hl{outline:3px solid var(--rd);animation:p 1.4s infinite alternate}
+@keyframes p{to{outline-offset:3px}}
+@media(prefers-reduced-motion:reduce){.db.hl{animation:none}}
+.st{display:flex;gap:3px;margin-bottom:10px}.st div{flex:1;height:5px;background:var(--tb)}.st div.on{background:var(--rd)}
+.main{min-height:340px;outline:none}
+.tag{display:inline-block;background:var(--rd);color:#fff;padding:1px 10px;font-size:.78em;letter-spacing:1px;font-weight:bold}
+h2{margin:.3em 0 .4em;font-size:1.2em}
+.main p{margin:.6em 0}
+input[type=text]{border:1px solid var(--bd);background:#fff;font:inherit;padding:6px;width:110px}
+label{display:block;margin:8px 0}
+button{background:var(--bl);color:#fff;border:0;padding:9px 16px;font:inherit;font-weight:bold;cursor:pointer;margin:4px 6px 4px 0}
+button.sec{background:transparent;color:var(--bl);border:2px solid var(--bl)}
+button:focus-visible{outline:3px solid var(--rd)}
+.cg{display:flex;flex-direction:column;gap:9px;margin-top:14px}
+.cb{background:#fff;color:var(--ink);border:1px solid var(--bd);text-align:left;font-weight:normal;padding:11px 13px;margin:0}
+.cb:hover{background:var(--tb);border-color:var(--bl)}
+.pr{background:#f6e4c8;border-left:5px solid var(--rd);padding:9px 12px;font-size:.9em;margin:12px 0}
+.er{color:var(--rd);font-weight:bold}
+.eb{background:#e6ecf4;border-left:5px solid var(--bl);padding:11px 14px;margin:14px 0;font-family:Georgia,serif;font-size:.95em}
+.eb h4{margin:0 0 5px;font-family:'Courier New',monospace;font-size:.8em;letter-spacing:1px;text-transform:uppercase;color:var(--bl)}
+.ut{font-size:.8em;color:var(--mu);margin-top:8px;display:block}
+#tbar{position:fixed;top:0;left:0;right:0;z-index:50;background:var(--ink);color:#f6e4c8;text-align:center;font-size:1.4em;font-weight:bold;padding:9px;letter-spacing:2px;border-bottom:4px solid var(--rd)}
+#tbar.lo{background:var(--rd);color:#fff}
+body.timed{padding-top:64px}
+.sv{width:100%;max-width:720px;height:auto;display:block;margin:12px auto}
+.sv .l{fill:none;stroke:var(--ink);stroke-width:1.5}.sv .f{fill:var(--tb);stroke:var(--ink);stroke-width:1.5}.sv .r{fill:none;stroke:var(--rd);stroke-width:2.5}
+.sv text{fill:var(--ink);font:11px 'Courier New',monospace}.sv .m{fill:var(--mu)}
+.fig{font-size:.8em;color:var(--mu);text-align:center;margin:0}
+ul,ol{padding-left:22px}
+.gg{border:2px solid var(--rd);background:#f6e4c8;padding:6px 10px;margin-bottom:10px;font-size:.9em}
+.gg .sg{display:inline-flex;gap:3px;vertical-align:middle;margin:0 8px}
+.gg .sg i{width:22px;height:12px;border:1px solid var(--rd);background:#fff;display:inline-block}
+.gg .sg i.on{background:var(--rd)}
+.gg small{display:block;color:var(--mu)}
+#steam{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.puff{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.6),rgba(255,255,255,0) 70%);filter:blur(5px);animation:rise 4s ease-out forwards}
+@keyframes rise{to{transform:translateY(-115vh) scale(2.4);opacity:0}}
+@keyframes shk{0%{transform:translate(0,0)}25%{transform:translate(var(--sh),calc(var(--sh)*-1))}50%{transform:translate(calc(var(--sh)*-1),var(--sh))}75%{transform:translate(var(--sh),var(--sh))}100%{transform:translate(0,0)}}
+.wrap.shake{animation:shk .12s infinite}
+body{transition:background 1s linear}
+body.hot .top b,body.hot label.ut{color:#f6e4c8}
+body.hot .stamp{color:#f6e4c8;border-color:#f6e4c8}
+</style>
+</head>
+<body>
+<div id="tbar" role="timer" hidden></div>
+<div id="steam" aria-hidden="true"></div>
+<div class="wrap">
+ <div class="top"><b>UNIT SAFETY CASE FILE &middot; CHERNOBYL NPP</b><span class="stamp">SECRET</span></div>
+ <div class="st" id="st" aria-hidden="true"></div>
+ <div class="lay">
+  <aside class="side"><h3>Case File</h3><div class="dl" id="dl"></div><p class="ut">Match each number to your printed document.</p></aside>
+  <main class="main" id="scr" tabindex="-1"></main>
+ </div>
+ <label class="ut"><input type="checkbox" id="ut"> Untimed mode (no final countdown)</label>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const UNL={p1:[9,14],p2:[21,26],p3:[31],p3b:[35],p4:[40,44],p4b:[48],pt2:[61,66],epi:[52,57,70]};
+const DEC=['p2','p3','p3b','p4','p4b','au','p5','pt2'];
+const PH=['p1','p2','p3','p3b','p4','p4b','p5','pt2'];
+const GS=['p2','p3','p3b','p4','p4b','au','p5','pt2'];
+let S,CH=[],T=null,TL=60;
+function init(skip){S={sc:'p1',docs:[],nw:[],log:[],f:{g:0,tr:0,note:''},err:'',tries:0,cp:null};enter(skip?'p1':'intro')}
+function enter(id){
+ if(S.f.rem&&!['pt2','epi'].includes(id)){out('removed');return}
+ if(id==='p5'&&!S.f.tried)TL=60;
+ S.sc=id;const u=(UNL[id]||[]).filter(d=>!S.docs.includes(d));S.docs.push(...u);S.nw=u;
+ if(DEC.includes(id))S.cp=JSON.stringify({sc:id,docs:S.docs,f:S.f,log:S.log});render()}
+function rewind(){const c=JSON.parse(S.cp);S.sc=c.sc;S.docs=c.docs;S.f=c.f;S.log=c.log;S.nw=[];S.err='';if(S.sc==='p5')TL=60;render()}
+function stopT(){if(T){clearInterval(T);T=null}}
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;let SL=null;
+function clearFx(){clearTimeout(SL);SL=null;$('steam').innerHTML='';document.body.style.background='';document.body.classList.remove('hot');document.querySelector('.wrap').classList.remove('shake')}
+function puff(){const d=document.createElement('div'),z=50+Math.random()*90,k=1-TL/60;d.className='puff';d.style.cssText=`width:${z}px;height:${z}px;left:${Math.random()*100}vw;bottom:-${z}px`;$('steam').appendChild(d);setTimeout(()=>d.remove(),4200);SL=setTimeout(()=>{SL=null;if(T)puff()},Math.max(120,900-k*800))}
+function fx(){const k=Math.min(1,Math.max(0,1-TL/60)),m=(a,b)=>Math.round(a+(b-a)*k);
+ document.body.style.background=`rgb(${m(207,122)},${m(199,15)},${m(178,15)})`;document.body.classList.toggle('hot',k>.5);
+ if(RM)return;const w=document.querySelector('.wrap');
+ if(TL<=30){w.style.setProperty('--sh',(.5+(1-TL/30)*2.5)+'px');w.classList.add('shake')}
+ if(TL<=40&&!SL)puff()}
+function hideT(){stopT();clearFx();$('tbar').hidden=true;document.body.classList.remove('timed')}
+function drawT(){const b=$('tbar');b.textContent='TEST STARTS IN '+TL+' SECONDS';b.className=TL<=15?'lo':'';fx()}
+function startT(){if($('ut').checked){hideT();return}
+ $('tbar').hidden=false;document.body.classList.add('timed');drawT();if(T)return;
+ T=setInterval(()=>{TL--;drawT();if(TL<=0){stopT();S.log.push('Final: ran out of time without acting');out('timer')}},1000)}
+function updDocs(){const dl=$('dl');dl.innerHTML='';[...S.docs].sort((a,b)=>a-b).forEach(n=>{const d=document.createElement('div');d.className='db'+(S.nw.includes(n)?' hl':'');d.textContent='Doc #'+n;dl.appendChild(d)})}
+function render(){if(S.sc!=='p5')hideT();updDocs();
+ const k=S.sc==='au'?'p4b':S.sc,i=PH.indexOf(k);$('st').innerHTML=PH.map((p,j)=>`<div class="${i>=j?'on':''}"></div>`).join('');
+ (SC[S.sc]||outScr)();$('scr').focus({preventScroll:true})}
+function gauge(){const t=S.f.tr;return `<div class="gg"><b>TROUBLE</b><span class="sg">${[1,2,3,4,5].map(n=>`<i class="${t>=n?'on':''}"></i>`).join('')}</span>${t} of 5${S.f.note?`<small>${S.f.note}</small>`:''}</div>`}
+function show(h){$('scr').innerHTML=(GS.includes(S.sc)?gauge():'')+h}
+function ch(a){CH=[...a].sort(()=>Math.random()-.5);return '<div class="cg">'+CH.map((x,i)=>`<button class="cb" onclick="CH[${i}].f()">${'ABCD'[i]}. ${x.t}</button>`).join('')+'</div>'}
+function c(t,l,fn,g){return{t,f(){S.log.push(l);S.f.note='';if(g){S.f.g++;S.f.tr+=g;S.f.note='Trouble +'+g+': speaking up upsets your bosses.';if(S.f.tr>=5)S.f.rem=1}fn()}}}
+const tg=(t,d)=>`<span class="tag">${t}</span><h2>${d}</h2>`;
+const PR='<div class="pr"><b>Pressure:</b> the plant is very important to the country. Everything is kept secret. Designers and ministries in Moscow hold the safety facts. Reports go up a chain of bosses. The KGB watches the plant but cannot order changes.</div>';
+const SC={
+intro(){show(tg('BRIEFING','Read this first')+`<p style="border:1px solid currentColor;padding:8px 12px;font-size:.92em;margin:10px 0"><b>CONTENT NOTE:</b> This simulation is about a real nuclear accident and the people who were exposed to radiation, hurt, or who died. It is written plainly, without graphic detail. If this is hard for you, tell your teacher. You can take a break at any time.</p><p><b>WHAT IS THIS PLACE?</b> The Chernobyl Nuclear Power Plant is in Ukraine, which was part of the Soviet Union in the 1980s. A nuclear power plant uses a nuclear reaction to boil water. The steam spins turbines that make electricity. These reactors are a Soviet type called <b>RBMK</b>: water flows through fuel pipes set in a huge block of graphite.</p>
+<svg class="sv" viewBox="0 0 700 300" role="img" aria-label="Simple drawing of an RBMK reactor: a graphite block with fuel pipes, control rods coming in from the top, steam drums, turbine generators, and cooling pumps."><rect class="l" x="15" y="15" width="670" height="270"/>
+<rect class="f" x="190" y="100" width="230" height="130"/><path class="l" d="M225 100V230M260 100V230M295 100V230M330 100V230M365 100V230M400 100V230"/>
+<path class="r" d="M242 40V150M312 40V120M382 40V170"/><text x="190" y="32">CONTROL RODS (LOWERED FROM ABOVE)</text>
+<text x="200" y="250">GRAPHITE BLOCK WITH ABOUT 1,640 FUEL PIPES</text><text class="m" x="200" y="266">water boils inside the pipes (Doc #9)</text>
+<ellipse class="f" cx="540" cy="70" rx="85" ry="26"/><text x="540" y="74" text-anchor="middle">STEAM DRUMS</text>
+<path class="l" d="M420 120L455 70"/><path class="l" d="M540 96V150"/>
+<rect class="f" x="480" y="150" width="170" height="50" rx="8"/><text x="565" y="180" text-anchor="middle">TURBINE GENERATORS</text>
+<circle class="f" cx="90" cy="130" r="22"/><circle class="f" cx="90" cy="200" r="22"/><text x="25" y="250">COOLING</text><text x="25" y="264">WATER PUMPS</text>
+<path class="l" d="M112 130H190M112 200H190"/></svg><p class="fig">Fig. A: a simple drawing of the reactor, not to scale.</p>
+<p><b>WHO ARE YOU?</b> A safety engineer at the plant. You look into problems, write reports, and sign documents. You cannot overrule the plant director or the experts in Moscow who designed the reactor. But your reports, your signature, and your voice matter.</p>
+<p><b>HOW THE SYSTEM WORKS:</b> In the Soviet Union, information about nuclear safety was secret. Offices in Moscow held the facts. The KGB (the secret police) watched the plant and wrote honest reports, but those reports went up the chain and usually changed nothing.</p>
+<p><b>THE TROUBLE GAUGE:</b> Speaking up can get you into trouble with your bosses, with the secrecy rules, and with your job. The gauge at the top of each screen fills when you speak up. At 5 of 5 you are taken off your post, and then you cannot act when it matters most. So choose when to speak. (The documents show secrecy and fear of losing jobs. They do not say engineers were punished for safety warnings, so this gauge is a classroom model.)</p>
+<p><b>HOW THIS WORKS:</b></p><ul><li>Your printed documents match the numbers in the Case File.</li><li>At each step you make a choice. No choice is risk-free.</li><li>On the night of the test, a countdown runs. Doing nothing counts as a choice.</li><li>After an ending you can go back and try again, read what really happened, and (if the reactor is lost) go on to Part 2 in 1987. Your choices are saved for class discussion.</li></ul>
+<button onclick="enter('p1')">Start Phase 1</button>`)},
+p1(){show(tg('PHASE 1 &middot; GETTING STARTED','Read the plant file')+`<p>Read Docs #9 and #14. Then answer two questions:</p><form onsubmit="chk(event)">
+<label>How many emergency shutdowns were there from 1977 to 1981? <input type="text" id="a" inputmode="numeric" autocomplete="off"></label>
+<label>How many fuel pipes (channels) are in a reactor? <input type="text" id="b" inputmode="numeric" autocomplete="off"></label><button type="submit">Submit</button></form>${S.err?`<p class="er" role="alert">${S.err}</p>`:''}`)},
+p2(){show(tg('PHASE 2 &middot; SEPTEMBER 1982','A fuel pipe breaks in Unit 1')+`<p>A fuel pipe in Unit 1 broke. Graphite washed away and fuel fell into the hole (Doc #21). Two teams studied the spread of radiation (Doc #26). The plant's team says there is no need for protective steps. A scientists' team found tiny radioactive specks near a village at hundreds of times the allowed level, and says they could be deadly. A summary is about to go to the top Party leader saying "normal."</p>${PR}<p><b>You are asked to sign the plant's report. What do you do?</b></p>`+ch([
+c('Refuse to sign unless the scientists\' findings are included. Ask for testing and cleanup in the villages and a decision from the Ministry of Health.','1982: insisted the scientists\' findings be included',()=>enter('p3'),1),
+c('Sign the report that says conditions are normal and no steps are needed.','1982: signed the "normal" report',()=>enter('p3')),
+c('Sign it, but write a private note in your own file that the scientists\' findings are not settled.','1982: signed and wrote a private note',()=>enter('p3'))]))},
+p3(){show(tg('PHASE 3 &middot; 1983','A warning from another plant')+`<p>The chief designer sends a notice (Doc #31). At the Ignalina plant, pressing the emergency shutdown button made the reaction jump up for a moment before it dropped. He says the design will be changed and suggests new operating rules. Many people think the dangerous situation will never happen.</p><p><b>What do you do at Chernobyl?</b></p>`+ch([
+c('Push to add the new rules to your plant\'s instructions and training now. Write to the designer asking for a date for the design change.','1983: pushed for the new rules and a design change date',()=>enter('p3b'),1),
+c('File the notice and wait for the promised design change.','1983: filed the notice and waited',()=>enter('p3b')),
+c('Decide it is only a theory and do nothing.','1983: did nothing',()=>enter('p3b'))]))},
+p3b(){show(tg('PHASE 3 &middot; OCTOBER 1984','The KGB report on design faults')+`<p>A KGB report (Doc #35) says the design has faults. If a big pipe broke, emergency systems would not keep the water in. Pump cooling is about 39 percent below the rules. Plant management was told in August. Nothing has been fixed, and the same design is being used for Units 5 and 6.</p><p><b>What do you do?</b></p>`+ch([
+c('Send a formal safety report to the ministry and the designers. Demand fixes and a design review before Units 5 and 6 repeat the faults.','1984: sent a formal safety report',()=>enter('p4'),1),
+c('Mention it to coworkers and management, but not in writing.','1984: raised it only by word of mouth',()=>enter('p4')),
+c('Note it and move on. Design is the designers\' job.','1984: noted it and moved on',()=>enter('p4'))]))},
+p4(){show(tg('PHASE 4 &middot; 25 APRIL 1986','The safety test')+`<p>Tonight Unit 4 will run a test. The question: if the plant loses power, can the spinning turbine generator keep the cooling pumps going for a short time until backup power starts? To get ready, the emergency cooling system (a backup that adds water if the reactor loses coolant) was turned off at 14:00, as the plan allowed. Then the Kyiv power grid asked to delay the test. The unit has run about 11 hours at half power with the backup cooling off (Docs #40, #44). The night shift is taking over.</p>${PR}<p><b>What do you recommend?</b></p>`+ch([
+c('Turn the emergency cooling back on, and postpone the test until it can be done at the right time, fully prepared.','25 Apr: recommended turning the cooling back on and postponing',()=>enter('p4b'),1),
+c('Keep the emergency cooling off and run the test tonight when the grid allows.','25 Apr: kept the cooling off and ran the test tonight',()=>enter('p4b')),
+c('Leave the decision to the chief engineer and the shift boss.','25 Apr: left it to the shift boss',()=>enter('p4b'))]))},
+p4b(){show(tg('PHASE 4 &middot; 00:28, 26 APRIL','Power drops by mistake')+`<p>Power falls to about 30 MW, which is almost nothing (Doc #44). The test plan needs about 700 MW. The reactor is now hard to control: its safety buffer (how many control rods are still in) is low, and the computer that shows it is not reliable (Docs #40, #48). Operators are pulling control rods out to bring power back up.</p><p><b>What do you recommend?</b></p>`+ch([
+c('Stop. Do not run the test. Keep the reactor steady and have experts study it before any new plan.','00:28: recommended stopping the test',()=>enter('au'),1),
+c('Raise power to about 200 MW by pulling rods out, and run the test with changes.','00:28: raised power to 200 MW and changed the test',()=>enter('au')),
+c('Pull out nearly all the rods to get as close to 700 MW as possible.','00:28: pulled out nearly all the rods',()=>enter('au'))]))},
+au(){show(tg('CHECK THE FACTS','What do the timelines show?')+`<p>Look at the timelines in Docs #44 and #48.</p><p><b>Which facts best show the reactor was outside its safe, approved conditions?</b></p>`+ch([
+{t:'Power at about 200 MW when the plan said 700, a low safety buffer the computer could not show reliably, and safety signals switched off.',f(){aud(1)}},
+{t:'The emergency cooling turned off at 14:00, turbine generator 7 shut off, and the grid asking to delay.',f(){aud(0)}},
+{t:'All eight pumps running and power steady at 200 MW at 01:03.',f(){aud(0)}}]))},
+p5(){show(tg('FINAL &middot; 01:22:30','The test is about to start')+`<p>The steam to turbine generator 8 will be shut, and four pumps will slow down. The reactor is at 200 MW with almost all control rods pulled out. Doing nothing counts as a choice. The countdown stays on screen until you decide.</p>${PR}`+ch([
+...(S.f.tried?[]:[c('Phone the chief engineer and demand he cancel the test before it starts.','Final: phoned the chief engineer to cancel the test',()=>esc())]),
+c('Call off the test and keep the reactor steady until managers and independent experts decide what to do.','Final: called off the test',()=>out('hold')),
+c('Switch off the remaining safety signals so nothing interrupts the test, then go ahead.','Final: switched off more safety signals and went ahead',()=>out('block')),
+c('Go ahead with the test as changed.','Final: went ahead with the changed test',()=>out('proceed'))]));
+ startT()},
+pt2(){show(tg('PART 2 &middot; FEBRUARY 1987','Unit 3')+`<p>Months after the explosion, the government commission wants to restart Unit 3. You are asked to sign a paper saying its rooms have been cleaned of radiation. But your own check (Doc #61) found that out of 1,180 rooms only 80 were cleaned. The rest were never opened. An October 1986 paper says 95 percent. The chief engineer wants to seal Unit 3 up instead. The restart would need at least 25,000 workers, and doses are already high and often hidden (Doc #66).</p><p><b>What do you do?</b></p>`+ch([
+c('Refuse to sign. Send your check results to the commission along with the chief engineer\'s advice to seal Unit 3, and keep a copy.','1987: refused to sign and sent the check results',()=>out('u3_ok')),
+c('Sign the paper saying 95 percent are clean so the schedule can stay on track.','1987: signed the 95 percent paper',()=>out('u3_sign')),
+c('Pass the papers along unsigned and say nothing about your check.','1987: passed the papers along and said nothing',()=>out('u3_silent')),
+c('Give your check results to a visiting foreign journalist.','1987: gave the results to a foreign journalist',()=>out('u3_leak'))]))}
+};
+function chk(e){e.preventDefault();const a=parseInt($('a').value),b=parseInt(($('b').value||'').replace(/,/g,''));
+ if(a===29&&b===1640){S.err='';S.tries=0;enter('p2');return}
+ S.tries++;S.err=S.tries==1?'Not quite. Read the two documents again.':S.tries==2?'Hint: Doc #14 counts the shutdowns. Doc #9 gives the number of fuel pipes.':'Hint: the shutdown count is in Doc #14, second paragraph. The fuel pipe count is in Doc #9, first paragraph.';render()}
+function aud(ok){S.f.ev=ok;S.log.push('Checked the timelines: '+(ok?'found the warning signs':'missed the warning signs'));S.f.note='';
+ show((ok?'<span class="tag">CORRECT</span><p>The test was planned for about 700 MW, but the reactor was held near 200 MW with a safety buffer the staff could not reliably see and safety signals switched off. The cooling step and the grid delay were planned or allowed. You now have a clear, specific case.</p>':'<span class="tag">NOT THE KEY FACTS</span><p>Those items were planned or allowed. The real warning signs were: power far below plan, a low safety buffer that the computer could not show reliably, and safety signals switched off. You have a worry but no sharp case.</p>')+'<button onclick="enter(\'p5\')">Continue</button>')}
+function esc(){
+ if(S.f.ev&&S.f.g>=3){out('esc_ok');return}
+ S.f.tried=1;show(tg('FINAL','Heard, but ignored')+`<p>The chief engineer listens but says the test was approved. ${S.f.ev?'':'You have no clear proof. '}${S.f.g<3?'You also have few earlier warnings on record. ':''}He tells you to get back to your post. The countdown is still running.</p><button onclick="enter('p5')">Continue</button>`)}
+const BL='At 01:23:04 the test starts. At 01:23:40 someone presses the emergency shutdown button and the rods start moving in. In this design that can make the reaction jump first. About 3 seconds later the power spikes past 530 MW. The reactor is destroyed in an explosion and fire. Soldiers, miners, and plant workers will do the clean-up, and many will get more radiation than is allowed.';
+const NS='Engineers\' code of ethics (NSPE), Fundamental Canon 1: put the safety, health, and welfare of the public first. ';
+const SAFE='The international experts (INSAG) said the plant lacked a "safety culture": safety rules existed but were not enforced, designers, operators, and regulators did not share information, and no one clearly owned responsibility. ';
+const O={
+proceed:{d:1,t:'TEST GOES AHEAD, REACTOR DESTROYED',n:()=>BL,b:'You follow the plan and the shift\'s decision.',c:'Unit 4 is lost and thousands of people are exposed in the clean-up.',e:NS+SAFE+'The experts said the staff "did not stop and think." When they could not reach the planned conditions, they changed the test on the spot instead of stopping to review it.'},
+block:{d:1,t:'SAFETY SIGNALS SWITCHED OFF, REACTOR DESTROYED',n:()=>BL,b:'Nothing interrupts the test.',c:'With the safety signals off, nothing is left to stop a reactor in a bad state.',e:NS+'Switching off safety systems to finish a test defeats their purpose. The experts also noted that letting operators switch off safety systems was itself a design weakness.'},
+timer:{d:1,t:'NO DECISION, REACTOR DESTROYED',n:()=>BL,b:'None.',c:'Doing nothing was a decision to go ahead.',e:'Doing nothing is a choice. '+NS},
+removed:{d:1,t:'TAKEN OFF YOUR POST, REACTOR DESTROYED',n:()=>'Your Trouble gauge is full. After so many warnings, your bosses take you off the night shift. No one in the control room shares your worries, and you cannot stop the test. '+BL,b:'None.',c:'You spoke up so often, so early, that you lost your chance to act when it mattered most.',e:'This is a classroom model: your sources show secrecy rules and fear of losing jobs, but not engineers being removed for safety warnings. The lesson is about timing and keeping your influence. It does not mean staying quiet was right; the documents show that years of quiet warnings changed nothing either.'},
+hold:{d:0,t:'TEST CALLED OFF',n:()=>'You call off the test and keep the reactor steady. Managers are angry about the delay, but the unit does not explode tonight and experts can study it.',b:'Prevents this accident.',c:'Anger from managers, a possible reprimand, and a delayed test.',e:NS+'Be careful about hindsight: the real problems (the rod design, the steam-bubble effect, the missing safety buffer display) are still there in this unit and in other RBMK reactors. Stopping one test is not the same as fixing the design.'},
+esc_ok:{d:0,t:'TEST CANCELLED',n:()=>'You can point to the timelines and you have a record of earlier warnings. The chief engineer cancels the test and the unit is kept steady.',b:'Prevents this accident by going to the person who has the power to stop it.',c:'Friction with management.',e:'NSPE Code II.1.a: if your advice is overruled and lives are at risk, tell the proper authority. Be careful about hindsight: in real life no one stopped the test, and doing the right thing does not guarantee success.'},
+u3_ok:{p:1,t:'YOU REFUSED TO SIGN',n:()=>'Your check results (80 of 1,180 rooms) and the chief engineer\'s advice reach the commission. The restart schedule is questioned, and some call you difficult.',b:'Decision-makers can no longer rely on a false 95 percent. Thousands of workers are not sent in on a false claim.',c:'Pressure and risk to your career. The restart is still being argued about.',e:'NSPE Code II.3.a: be objective and truthful in professional reports. Doc #61 shows other specialists, including the chief engineer, took the same position.'},
+u3_sign:{p:1,t:'FALSE PAPER SIGNED',n:()=>'Your signature joins the October 1986 paper. Restart planning goes on as if Unit 3 is 95 percent clean, with a plan to send in at least 25,000 people.',b:'The schedule stays on track.',c:'Workers go into rooms dirtier than reported, at doses that are already high and poorly tracked.',e:'NSPE Code II.3.a: be objective and truthful in professional reports. A false paper turns a technical judgment into a danger for the people who trust it. This repeats the 1982 pattern of reporting "normal."'},
+u3_silent:{p:1,t:'SILENCE',n:()=>'The unsigned papers move on. No one with power sees your check results.',b:'You avoid a fight and avoid signing something false.',c:'The false 95 percent stands, and someone else will sign.',e:'Silence about a known danger is not neutral. NSPE Code II.1.a says to tell the proper authority. Here, that is the commission that can stop the restart.'},
+u3_leak:{p:1,t:'RESULTS GIVEN TO A FOREIGN JOURNALIST',n:()=>'The security services treated contact with foreigners as a spying matter. Attempts to collect samples and data were stopped (Doc #66). Your check results never reach the commission, and you can expect serious trouble with the security services (your sources do not say exactly what).',b:'You tried to make the truth public.',c:'Serious trouble for you, and the people who could act on your results never see them.',e:'NSPE Code II.1.c says not to share an employer\'s information without permission, unless the law or the Code requires it. But Canon 1 puts public safety first. Going outside the organization is most defensible after inside channels have failed. Here you did not try the commission first.'}
+};
+function out(k){hideT();S.sc='out';S.k=k;S.nw=[];const o=O[k];let un='';
+ if(o.d){[57,70].forEach(d=>{if(!S.docs.includes(d))S.docs.push(d)});S.nw=[57,70];un='<p class="er">New documents unlocked: Doc #57 (the last seconds) and Doc #70 (the clean-up).</p>'}
+ updDocs();
+ show(tg('RESULT',o.t)+`<p>${o.n()}</p>${un}<p><b>Good:</b> ${o.b}</p><p class="er">Bad: ${o.c}</p><div class="eb"><h4>Engineering ethics</h4><p>${o.e}</p></div>
+ <button onclick="rewind()">Go back to the last choice</button>${o.d?'<button onclick="enter(\'pt2\')">Go on to Part 2 (1987)</button>':''}<button class="sec" onclick="enter('epi')">What really happened</button><button class="sec" onclick="init(1)">Start over</button>`)}
+function outScr(){if(S.sc=='out')out(S.k)}
+SC.epi=function(){show(tg('DEBRIEF','What really happened')+`<p>On 26 April 1986, Unit 4 was destroyed during a safety test (Docs #48, #57). At first, the Soviet report blamed the operators. By 1992 the international safety experts (INSAG) changed their view (Doc #52): the accident came from the reactor's behavior, the poor design of its control rods, and a reactor state that no procedure covered and no independent safety group had checked. They still found many operator actions unsatisfactory.</p>
+<p>There were warnings for years: the 1982 pipe break and the 1975 Leningrad accident (Docs #21, #26, #31), the rod problem found in 1983 with no design change, and the 1984 KGB report (Doc #35). The KGB reports were honest and went up the chain, but little changed. Later reports show overstated clean-up, hidden doses, and tight control of data (Docs #61, #66, #70). The experts' main finding was a lack of safety culture, not one person to blame.</p>
+<p><b>About the Trouble gauge:</b> it is a classroom model. The documents show secrecy, monitoring, and fear of losing jobs. They do not show engineers being punished for safety warnings. Chief Engineer Shteinberg spoke against restarting Unit 3 (Doc #61).</p>
+<div class="eb"><h4>Your choices</h4><ol>${S.log.map(l=>`<li>${l}</li>`).join('')}</ol></div>
+<p><b>Think about it:</b></p><ol><li>Who knew about the danger, and who had the power to act?</li><li>When the official report says "normal" and you disagree, what should an engineer do?</li><li>How should blame be shared among designers, managers, regulators, and operators?</li><li>When is the right time to speak up, and what does staying quiet cost?</li></ol>
+<button onclick="rewind()">Go back to the last choice</button><button class="sec" onclick="navigator.clipboard&&navigator.clipboard.writeText(S.log.join('\\n'))">Copy my choices</button><button class="sec" onclick="init(1)">Start over</button>`)};
+init();
+</script>
+</body>
+</html>
