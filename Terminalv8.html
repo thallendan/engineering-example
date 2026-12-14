@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NASA / MTI Decision Terminal v1.986</title>
+<style>
+:root{--bg:#0d1117;--g:#00ff66;--dim:#00b347;--red:#ff3333;--warn:#ffcc00;--box:#051a0e}
+body{background:var(--bg);color:var(--g);font-family:'Courier New',Courier,monospace;margin:0;padding:20px;display:flex;justify-content:center;min-height:100vh;box-sizing:border-box}
+.crt{width:100%;max-width:900px;background:#000;border:4px solid #333;border-radius:10px;box-shadow:0 0 20px rgba(0,255,102,.2);padding:25px;position:relative;overflow:hidden;align-self:flex-start}
+.crt::before{content:" ";position:absolute;inset:0;background:linear-gradient(rgba(18,16,16,0) 50%,rgba(0,0,0,.2) 50%);background-size:100% 4px;z-index:10;pointer-events:none;opacity:.5}
+.hd{border-bottom:2px solid var(--g);padding-bottom:10px;margin-bottom:20px;text-align:center;text-transform:uppercase;letter-spacing:2px}
+.inv{border:2px solid var(--g);background:var(--box);padding:12px;margin-bottom:20px;border-radius:4px}
+.it{font-size:.85em;color:var(--dim);text-transform:uppercase;margin-bottom:8px;letter-spacing:1px}
+.dl{display:flex;flex-wrap:wrap;gap:10px}
+.db{border:1px solid var(--dim);padding:4px 10px;border-radius:3px}
+.db.hl{border-color:var(--warn);color:#fff;background:rgba(255,204,0,.25);box-shadow:0 0 8px var(--warn);font-weight:bold;animation:p 1.5s infinite alternate}
+@keyframes p{to{transform:scale(1.05)}}
+@media(prefers-reduced-motion:reduce){.db.hl{animation:none}.crt::before{display:none}}
+.scr{min-height:320px;margin-bottom:15px;line-height:1.5;outline:none}
+.scr p{margin:.5em 0}
+input[type=text]{background:#000;border:1px solid var(--g);color:var(--g);font:inherit;padding:8px;width:110px}
+label{display:inline-block;margin:6px 12px 6px 0}
+button{background:rgba(0,255,102,.15);border:1px solid var(--g);color:var(--g);font:inherit;font-size:.95em;padding:8px 16px;cursor:pointer;text-transform:uppercase;margin:4px 4px 4px 0}
+button:hover,button:focus-visible{background:var(--g);color:#000}
+.cg{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.cb{text-align:left;padding:10px 15px;width:100%;text-transform:none}
+.eb{background:#0b2239;border:2px solid #00a8e8;border-left:6px solid #00d4ff;color:#e0f2fe;padding:15px;margin-top:18px;border-radius:4px;font-family:Arial,Helvetica,sans-serif;line-height:1.4}
+.eb h4{margin:0 0 8px;color:#00d4ff;text-transform:uppercase;font-size:.95em;letter-spacing:1px}
+.eb p{margin:0 0 8px;font-size:.9em}
+.pr{border:1px dashed var(--warn);color:var(--warn);padding:8px 12px;margin:10px 0;font-size:.9em}
+.er{color:var(--red);font-weight:bold}
+blockquote{border-left:3px solid var(--dim);margin:10px 0;padding-left:12px;font-style:italic;color:#a3ffc2}
+.ut{font-size:.8em;color:var(--dim)}
+.gg{border:1px solid var(--warn);color:var(--warn);padding:5px 10px;margin-bottom:10px;font-size:.9em}.gg .sg{display:inline-flex;gap:3px;vertical-align:middle;margin:0 8px}.gg .sg i{width:20px;height:11px;border:1px solid var(--warn);display:inline-block}.gg .sg i.on{background:var(--warn)}.gg small{display:block;color:var(--dim)}
+.sv{width:100%;max-width:760px;height:auto;display:block;margin:12px auto}
+.sv .l{fill:none;stroke:var(--g);stroke-width:1.5}
+.sv .h{fill:none;stroke:var(--warn);stroke-width:2.5}
+.sv text{fill:var(--g);font:11px 'Courier New',monospace}
+.sv .wt{fill:var(--warn)}
+.fig{font-size:.8em;color:var(--dim);text-align:center;margin-top:0}
+
+#tbar{position:fixed;top:0;left:0;right:0;z-index:50;background:#000;border-bottom:3px solid var(--warn);color:var(--warn);text-align:center;font-size:1.5em;font-weight:bold;padding:10px;letter-spacing:2px}
+#tbar.lo{color:#fff;background:var(--red);border-color:#fff}
+body.timed{padding-top:72px}
+ol.lg{padding-left:20px}
+</style>
+</head>
+<body>
+<div id="tbar" role="timer" hidden></div>
+<div class="crt">
+ <div class="hd">Morton Thiokol / NASA Decision Terminal - Jan 1986</div>
+ <div class="inv"><div class="it">Documents in your case file:</div><div class="dl" id="dl"></div></div>
+ <div class="scr" id="scr" tabindex="-1"></div>
+ <label class="ut"><input type="checkbox" id="ut"> Untimed mode (no countdown)</label>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const UNL={p1:[5,11,28,55],p2:[12,86],p3:[4,24,88],au:[15,51],epi:[73]};
+const DEC=['p2','p3','cau','au','au2','p4'];
+const CREW='Scobee, Smith, Onizuka, Resnik, McNair, McAuliffe and Jarvis';
+let S,CH=[],T=null,TL=60;
+
+function init(skip){S={sc:'p1',docs:[],nw:[],log:[],f:{tr:0,note:''},err:'',tries:0,cp:null};enter(skip?'p1':'intro');}
+function enter(id){
+  if(S.f.rem&&id!=='epi'){out('removed');return}
+  if(id==='p4'&&!S.f.tried)TL=60;
+  S.sc=id;
+  const u=[...(UNL[id]||[]),...(id==='p3'&&S.f.spoke?[91]:[])].filter(d=>!S.docs.includes(d));
+  S.docs.push(...u);S.nw=u;
+  if(DEC.includes(id))S.cp=JSON.stringify({sc:id,docs:S.docs,f:S.f,log:S.log});
+  render();
+}
+function rewind(){
+  const c=JSON.parse(S.cp);
+  S.sc=c.sc;S.docs=c.docs;S.f=c.f;S.log=c.log;S.nw=[];S.err='';if(S.sc==='p4')TL=60;render();
+}
+function stopT(){if(T){clearInterval(T);T=null}}
+function hideT(){stopT();$('tbar').hidden=true;document.body.classList.remove('timed')}
+function drawT(){const b=$('tbar');b.textContent='COUNTDOWN TO LIFT-OFF: '+TL+' SECONDS';b.className=TL<=15?'lo':''}
+function startT(){
+  if($('ut').checked){hideT();return}
+  $('tbar').hidden=false;document.body.classList.add('timed');drawT();
+  if(T)return;
+  T=setInterval(()=>{TL--;drawT();if(TL<=0){stopT();S.log.push('Final: ran out of time without acting');out('timer')}},1000);
+}
+function updDocs(){
+  const dl=$('dl');dl.innerHTML='';
+  [...S.docs].sort((a,b)=>a-b).forEach(n=>{
+    const d=document.createElement('div');d.className='db'+(S.nw.includes(n)?' hl':'');
+    d.textContent='Doc #'+n;dl.appendChild(d);
+  });
+}
+function render(){
+  if(S.sc!=='p4')hideT();
+  updDocs();
+  (SC[S.sc]||outScr)();
+  $('scr').focus({preventScroll:true});
+}
+const GS=['p2','p3','cau','au','au2','p4'];
+function gauge(){const t=S.f.tr;return `<div class="gg"><b>TROUBLE</b><span class="sg">${[1,2,3,4,5].map(n=>`<i class="${t>=n?'on':''}"></i>`).join('')}</span>${t} of 5${S.f.note?`<small>${S.f.note}</small>`:''}</div>`}
+function show(h){$('scr').innerHTML=(GS.includes(S.sc)?gauge():'')+h}
+function ch(a){
+  CH=[...a].sort(()=>Math.random()-.5);
+  return '<div class="cg">'+CH.map((x,i)=>`<button class="cb" onclick="CH[${i}].f()">${'ABCD'[i]}. ${x.t}</button>`).join('')+'</div>';
+}
+function c(t,l,fn,g){return{t,f(){S.log.push(l);S.f.note='';if(g){S.f.tr+=g;S.f.note='Trouble +'+g+': pushing back upsets your bosses.';if(S.f.tr>=5)S.f.rem=1}fn()}}}
+
+const SC={
+intro(){
+  show(`<p><b>[BRIEFING: READ THIS FIRST]</b></p>
+  <p style="border:1px solid currentColor;padding:8px 12px;font-size:.92em;margin:10px 0"><b>CONTENT NOTE:</b> This simulation is about a real accident in which seven people died, including a teacher. It is written plainly, without graphic detail. If this is hard for you, tell your teacher. You can take a break at any time.</p>
+  <p><b>WHO IS THIOKOL?</b> Morton Thiokol is a private company that NASA hired to build the Space Shuttle's two booster rockets. These are the big rockets on each side of the orange fuel tank, and they give most of the push at liftoff. Thiokol builds them in Utah (its Wasatch Division). NASA's Marshall Space Flight Center manages the booster project. In NASA's chain of command, companies like Thiokol are at "Level IV" (you will see the chart later).</p>
+  <svg class="sv" viewBox="0 0 700 280" role="img" aria-label="Simple drawing of a booster rocket with four sections and three joints, and a close-up of the bottom joint showing two rubber O-ring seals with hot gas on the inside.">
+   <path class="l" d="M100 60H520V120H100Q45 120 35 90Q45 60 100 60Z"/>
+   <path class="l" d="M520 70L575 50V130L520 110Z"/>
+   <path class="l" d="M190 60V120M300 60V120M410 60V120"/>
+   <rect class="h" x="400" y="54" width="20" height="72" rx="4"/>
+   <text x="35" y="45">NOSE</text><text x="145" y="94" text-anchor="middle">FRONT</text><text x="245" y="94" text-anchor="middle">MIDDLE</text>
+   <text x="355" y="94" text-anchor="middle">MIDDLE</text><text x="465" y="94" text-anchor="middle">REAR</text><text x="548" y="146" text-anchor="middle">NOZZLE</text>
+   <text x="300" y="45" text-anchor="middle">JOINTS (WHERE SECTIONS CONNECT)</text>
+   <text x="35" y="148">149 FT LONG, 12 FT WIDE (DOC #12)</text>
+   <path class="h" d="M410 126L450 170"/>
+   <text class="wt" x="462" y="164">BOTTOM JOINT, CLOSE-UP</text>
+   <rect class="l" x="350" y="172" width="90" height="82"/><rect class="l" x="460" y="172" width="90" height="82"/>
+   <circle class="h" cx="450" cy="192" r="7"/><circle class="h" cx="450" cy="220" r="7"/>
+   <text x="562" y="196">BACKUP O-RING</text><text x="562" y="224">MAIN O-RING</text>
+   <text x="562" y="246">TOP: OUTSIDE</text><text x="562" y="260">BOTTOM: INSIDE</text>
+   <path class="l" d="M450 268V248M446 254L450 246L454 254"/><text x="450" y="279" text-anchor="middle">HOT GAS</text>
+  </svg>
+  <p class="fig">Fig. A: a simple drawing of a booster rocket. See Doc #12 for NASA's drawing.</p>
+  <p><b>WHO ARE YOU?</b> An engineer at Thiokol's Utah plant who works on the boosters. You are not a NASA manager, and you cannot start or stop a launch. You can study data, speak up in meetings and phone calls, and decide how far to take a worry. Thiokol's managers decide the company's official position. NASA's managers decide whether the Shuttle launches.</p>
+  <p><b>THE SITUATION:</b> It is January 1986. NASA plans to launch the Space Shuttle Challenger (mission 51-L). It carries seven people, including schoolteacher Christa McAuliffe, the first "Teacher in Space." The launch has been delayed several times. Each booster is built in sections. Where two sections connect is a <b>joint</b>, and the joint is sealed by rubber rings called <b>O-rings</b>. The O-rings must squeeze into place to keep hot gas from leaking out. A very cold night is forecast. Does cold weather weaken those seals? And what will you do about it?</p>
+  <p><b>THE TROUBLE GAUGE:</b> Pushing back costs you. Each time you speak up, the Trouble gauge at the top fills. At 5 of 5, your bosses leave you off the team, and you cannot act when it matters most. So you must choose your moments. (This is a model built from your sources, not a record of what happened to you.)</p>
+  <p><b>HOW THIS WORKS:</b></p>
+  <ul>
+  <li>Your printed documents match the numbers in the box at the top of the screen. Read each one when its number shows up.</li>
+  <li>At each step you make a choice. Real engineers had unclear data and real pressure, so no choice is risk-free.</li>
+  <li>In the last step a countdown clock runs. Doing nothing counts as a choice.</li>
+  <li>After an ending, you can go back and try a different choice, or read what really happened. Your choices are saved for class discussion.</li>
+  </ul>
+  <button onclick="enter('p1')">START PHASE 1</button>`);
+},
+p1(){
+  show(`<p><b>[PHASE 1: CHECK THE JOINTS]</b></p>
+  <p>WHERE: Morton Thiokol plant, Utah</p>
+  <p>YOUR JOB: Booster rocket engineer. You join phone meetings with NASA's Marshall and Kennedy centers, but you cannot go to the launch pad.</p>
+  <p>You are checking documents for the launch of mission 51-L. Something about the joint temperature and the seals does not look right. Read your documents, then answer two questions:</p>
+  <form onsubmit="chk(event)">
+   <label>What is the lowest calculated temperature of the joints (&deg;F)? <input type="text" id="a" inputmode="decimal" autocomplete="off"></label><br>
+   <label>At what temperature does the seal work every time (for the small 0.004-inch gap)? (&deg;F) <input type="text" id="b" inputmode="decimal" autocomplete="off"></label><br>
+   <button type="submit">SUBMIT</button>
+  </form>${S.err?`<p class="er" role="alert">${S.err}</p>`:''}`);
+},
+p2(){
+  show(`<p><b>[PHASE 2: AFTERNOON ENGINEERING MEETING]</b></p><p>2:30 PM, January 27, 1986</p>
+  <p>Your numbers check out. The joints may get as cold as 28.5&deg;F (Doc #28). Tests show the seals can fail below 55&deg;F (Doc #55). The forecast is for the low twenties overnight (Doc #86). The launch has been delayed three times and called off once. You have no proof the seals will fail, and no proof they will hold. NASA and your own bosses both want this launch to go well.</p>
+  <p><b>What do you do this afternoon?</b></p>`+
+  ch([c('Write up your worry about the cold and ask NASA for a meeting with their engineers.','2:30 PM: filed a formal concern with NASA',()=>{S.f.spoke=2;enter('p3')},2),
+      c('Spend the afternoon pulling past flight data together, and decide tonight whether to raise it.','2:30 PM: spent the afternoon gathering flight data',()=>{S.f.spoke=1;S.f.late=1;enter('p3')}),
+      c('Leave it to NASA. Launch decisions are theirs, and you have no proof of a problem.','2:30 PM: stayed silent',()=>{S.f.spoke=0;enter('p3')})]));
+},
+p3(){
+  show(`<p><b>[PHASE 3: CONFERENCE CALL WITH NASA]</b></p><p>8:45 PM, January 27, 1986</p>
+  <p>Thiokol in Utah, and NASA's Kennedy and Marshall centers are on the phone. Managers from NASA and Thiokol are listening (Doc #4). ${S.f.spoke===2?'You filed a concern this afternoon, so NASA expects you to speak.':S.f.spoke===1?'You have flight data in hand, but you did not warn anyone you would raise it, so it comes up late.':'You said nothing this afternoon and have no data prepared.'} The engineers show that on flight 51-C (launched at 53&deg;F) the O-rings were burned and hot gas leaked past them. Doc #88 shows the charts Thiokol faxed. Thiokol's first recommendation is: do not launch. ${S.f.tr>=2?'Some managers look tired of hearing from you today.':''}</p>
+  <blockquote>"I am appalled by your recommendation." - George Hardy, NASA Marshall</blockquote>
+  <blockquote>"My God, Thiokol, when do you want me to launch - next April?" - Lawrence Mulloy, NASA booster project manager</blockquote>
+  <p>NASA's managers say the data does not prove a problem and the backup seal will work. In effect, they ask you to <i>prove the launch is unsafe</i>, instead of proving it is safe. NASA's goal is 24 flights per year (Doc #24).</p>
+  <p><b>WHAT IS YOUR ENGINEERING POSITION?</b></p>`+
+  ch([c('Recommend no launch below 53&deg;F, the temperature of the worst earlier damage.','8:45 PM: recommended no launch below 53F',()=>{S.f.rec='hold';enter('cau')},1),
+      c('Recommend waiting for the afternoon to warm up, checking for ice, and having NASA accept the risk in writing.','8:45 PM: proposed conditions and written risk acceptance',()=>{S.f.rec='cond';S.f.soft=1;enter('cau')}),
+      c('Say you cannot name a firm temperature limit, and agree the launch can go ahead if NASA accepts the risk.','8:45 PM: agreed the launch could go ahead',()=>out('concede'))]));
+},
+cau(){
+  show(`<p><b>[PHASE 3: PRIVATE MANAGERS' MEETING]</b></p><p>About 10:30 PM, January 27, 1986</p>
+  <p>Thiokol's managers ask for a private meeting without NASA. Senior Vice President Jerry Mason turns to Bob Lund, the Vice President of Engineering:</p>
+  <blockquote>"Take off your engineering hat and put on your management hat."</blockquote>
+  <p>From here, the managers set the rules for the decision. Engineers are not asked to help write the final decision. The managers decide the main O-ring has enough safety margin, and the backup will seal if the main one does not. You can still act before Thiokol signs.</p>`+
+  ch([c('Argue your case again to Thiokol\'s managers before they sign.','Private meeting: argued again with Thiokol management',()=>{S.f.arg=1;enter('au')},1),
+      c('Refuse to agree with the launch recommendation, and ask that your disagreement be written down.','Private meeting: refused to agree, asked for disagreement on record',()=>{S.f.ref=1;enter('au')},2),
+      c('Accept that the managers made the call and say no more.','Private meeting: accepted the decision silently',()=>{S.f.quiet=1;enter('au')})]));
+},
+au(){
+  const o=[c('Show only the flights that had O-ring damage, as Thiokol\'s fax did (Doc #88).','Case: showed only the damaged flights',()=>{S.f.view=0;enter('au2')}),
+           c('Show just the worst case, flight 51-C at 53&deg;F.','Case: showed only flight 51-C',()=>{S.f.view=1;enter('au2')})];
+  if(S.f.spoke)o.push(c('Show all 24 earlier flights, damaged or not, with the temperature of each (Doc #91).','Case: showed all 24 earlier flights',()=>{S.f.view=2;enter('au2')}));
+  show(`<p><b>[PHASE 4A: BUILD YOUR CASE]</b></p>
+  <p>Thiokol's managers sign a fax (Doc #51, signed by Joseph Kilminster) and send it to NASA. ${S.f.ref?'Your disagreement is written down, but nobody acts on it. ':''}You still have time to take your worry further. First, decide how you will show the data. ${S.f.spoke?'':'You never pulled together the full flight history, so you do not have it.'}</p>
+  <p><b>How will you show the data?</b></p>`+ch(o));
+},
+au2(){
+  const v=S.f.view;
+  const seen=v===2?'Your table shows that all four earlier launches below 65&deg;F had O-ring damage. It also shows damage at 70&deg;F and 75&deg;F, and that no flight has ever launched below 53&deg;F.':v===1?'Flight 51-C shows serious damage at 53&deg;F, but it is one flight.':'Your charts show damage at 53&deg;F, but also at 75&deg;F. They leave out the flights with no damage.';
+  show(`<p><b>[PHASE 4A: THE HARD QUESTION]</b></p><p>${seen}</p>
+  <p>A NASA manager says: "You had damage at 70 and 75 degrees too. So temperature is not the cause."</p><p><b>How do you answer?</b></p>`+
+  ch([c('Temperature is not the only factor, but the coldest flights were damaged and we have never launched this cold. We are far outside what we know.','Case: answered honestly about what the data does and does not show',()=>prep(2)),
+      c('The data proves cold is the cause. We must not launch.','Case: claimed the data proves cold is the cause',()=>prep(1)),
+      c('You are right. The data is not clear enough to say.','Case: agreed the data was not clear',()=>prep(0))]));
+},
+p4(){
+  show(`<p><b>[PHASE 4B: FINAL DECISION]</b></p><p>11:30 PM, January 27 to 8:00 AM, January 28, 1986</p>
+  <p>Doing nothing counts as a choice. The countdown stays at the top of the screen until you make a final choice.</p>
+  <div class="pr">PRESSURE: three delays and one scrub (Doc #86). A goal of 24 flights a year (Docs #24, #15). Lots of news attention on the Teacher in Space, and the State of the Union speech is set for the evening of Jan 28. The Rogers Commission (the group that investigated) found no direct pressure from the White House, so treat this as pressure people felt.</div>
+  <p>Your own bosses have decided. Challenger sits on the launch pad, covered in ice. Liftoff is at 11:38 AM.</p>`+
+  ch([...(S.f.tried?[]:[c('Phone NASA\'s top managers directly, skipping your own bosses and Marshall\'s managers.','Final: chose to escalate above Level III',()=>esc())]),
+      c('Give your data to national news reporters.','Final: gave the data to the press',()=>out(['press_fail','press_part','press_ok'][stren()])),
+      c('Interfere with Thiokol\'s launch data links to force an automatic hold.','Final: tried to sabotage launch data links',()=>out('sab')),
+      c('Accept the decision and write detailed notes of protest inside the company.','Final: accepted the override and wrote notes',()=>out('accept'))]));
+  startT();
+}
+};
+
+function chk(e){
+  e.preventDefault();
+  const a=parseFloat($('a').value),b=parseFloat($('b').value);
+  if((a===28||a===28.5)&&b===55){S.err='';S.tries=0;enter('p2');return}
+  S.tries++;
+  S.err=S.tries==1?'Not quite. Read the documents about joint temperature and the seal tests again.':
+        S.tries==2?'Hint: Doc #28 gives the lowest calculated joint temperature. Doc #55 is the table of seal tests.':
+        'Hint: use the bold number in Doc #28. In Doc #55, find the lowest temperature where the small gap sealed with no leaks.';
+  render();
+}
+function prep(ans){S.f.ans=ans;S.f.ev=Math.max(0,S.f.view+ans-(S.f.late?1:0));enter('p4')}
+function stren(){let s=S.f.ev>=3?2:S.f.ev==2?1:0;if(S.f.soft)s--;if(S.f.ref)s++;return Math.max(0,Math.min(2,s))}
+function esc(){
+  show(`<p><b>[WHO DO YOU CALL?]</b></p><p>Use the NASA chart (Doc #4):</p>`+
+  ch([c('Jesse Moore, top NASA manager for Space Flight (Level I), who has the final say on launch.','Escalated to Jesse Moore (Level I)',()=>{S.f.who='Jesse Moore';esc2()}),
+      c('Arnold Aldrich, Shuttle Program Manager (Level II), who puts the whole launch together.','Escalated to Arnold Aldrich (Level II)',()=>{S.f.who='Arnold Aldrich';esc2()}),
+      c('Stanley Reinartz, manager of the Shuttle Projects Office (Level III).','Escalated to Stanley Reinartz (Level III)',()=>{S.f.who='Stanley Reinartz';esc3()})]));
+}
+function esc2(){
+  const s=stren();
+  if(s===2){out('esc_ok');return}
+  if(s===1){out('esc_part');return}
+  S.f.tried=1;
+  show(`<p><b>[HEARD, BUT NOT ACTED ON]</b></p><p>You reach ${S.f.who}. They listen, but your case is not strong enough to overrule Thiokol's official recommendation. They tell you to leave it to the engineers. You still have time.</p><button onclick="enter('p4')">CONTINUE</button>`);
+}
+function esc3(){
+  S.f.tried=1;
+  show(`<p><b>[STOPPED AT LEVEL III]</b></p><p>Reinartz already knows about the argument, and he decides not to pass it up to Level II. The managers above him who can stop the launch never hear about it. You still have time.</p><button onclick="enter('p4')">CONTINUE</button>`);
+}
+
+const dis=x=>`${x||''}Challenger lifts off at 11:38 AM. At 73 seconds, hot gas leaks through the joint at the bottom of the right booster and burns through the fuel tank. Challenger breaks apart. Lost: ${CREW}.`;
+const NS='Engineers\' code of ethics (NSPE), Fundamental Canon 1: put the safety, health, and welfare of the public first. ';
+const MODEL='In this simulation, the result below is a model, not history. ';
+const O={
+concede:{d:1,t:'YOU AGREED - LAUNCH GOES AHEAD',n:()=>dis(),b:'You avoid a fight with your customer and your bosses.',c:'Seven crew lost. The Shuttle fleet is grounded for 32 months. The Rogers Commission criticizes how the decision was made.',
+ e:NS+'Who has to prove what? NASA effectively asked Thiokol to prove the joints were unsafe, instead of proving they were safe. When the data is unclear, a risk to human life should stop a launch. This also shows "normalization of deviance": earlier O-ring damage had not caused a disaster, so people came to treat the damage as normal.'},
+accept:{d:1,t:'PROTEST WRITTEN DOWN - LAUNCH GOES AHEAD',n:()=>dis(),b:'You create a written record and avoid being punished.',c:'The notes are read only after the loss. Seven lives lost.',
+ e:'Engineers\' code (NSPE) II.1.a: if your advice is overruled and lives are at risk, tell your employer and any other proper authority. Written notes (like Roger Boisjoly\'s July 1985 warning memo) record a worry, but a file that nobody with power reads does not protect people.'},
+timer:{d:1,t:'NO DECISION MADE - LAUNCH GOES AHEAD',n:()=>dis('The time runs out and you do nothing. '),b:'None.',c:'Seven lives lost.',
+ e:'Doing nothing is a choice. '+NS+'NSPE II.1.a says to tell the proper authority when you are overruled and lives are at risk.'},
+removed:{d:1,t:'TAKEN OFF THE TEAM - LAUNCH GOES AHEAD',n:()=>'Your Trouble gauge is full. After pushing back so many times, your bosses leave you off tonight\'s calls and the final decision. You cannot act when it matters most. '+dis(),b:'None.',c:'You used up your standing too early.',
+ e:'This is a model built from your sources: Allan McDonald was stripped of duties and isolated after he spoke up, and Bob Lund was told to put on his "management hat." The lesson is about timing and keeping your influence. It does not mean silence was right: the documents show quiet worries changed nothing either.'},
+esc_ok:{d:0,t:'YOUR CALL WORKS - LAUNCH HELD',n:()=>`${MODEL}You reach ${S.f.who}. Your data is clear and honest about its limits. The launch is held for an emergency review.`,b:'Prevents the loss. You took a strong case to people who actually decide.',c:'You may be punished for skipping your own bosses, and your case still has limits.',
+ e:'NSPE II.1.a: tell the proper authority. Following the chain of command is right until it blocks a safety warning. Be careful about hindsight: in real life, Levels I and II were never told about the argument, and doing the right thing does not guarantee a good result.'},
+esc_part:{d:0,t:'PARTLY HEARD - LAUNCH DELAYED A DAY',n:()=>`${MODEL}You reach ${S.f.who}. They are not fully convinced, but they agree to delay one day for a review. The review ends without a clear answer, and the launch is rescheduled. You never learn whether the seals would have held. The joint problem is still there.`,b:'You bought time, and your worry is now on the record at a high level.',c:'No fix, no certainty, and managers now see you as a problem.',
+ e:'Real safety decisions often end like this: partly heard and still uncertain. NSPE II.1.a asks you to tell the proper authority; it does not promise success. A clearer case and an honest account of what the data does not show make a partial win more likely.'},
+press_ok:{d:0,t:'GOING PUBLIC - LAUNCH HELD',n:()=>MODEL+'You call national news at 6:00 AM with a strong, honest case. NASA faces questions it cannot quickly answer and holds the launch.',b:'Prevents the loss.',c:'You will likely be fired, may face legal trouble for sharing company data, and your career could suffer.',e:()=>pe()},
+press_part:{d:0,t:'GOING PUBLIC - DELAY, THEN CONFLICT',n:()=>MODEL+'Reporters run the story. NASA delays one day and calls your data incomplete. The launch is rescheduled after a short review. You are fired.',b:'You made the worry public and bought a day.',c:'You lose your job and may face legal trouble, and the problem is not fixed.',e:()=>pe()},
+press_fail:{d:1,t:'GOING PUBLIC FAILS',n:()=>dis('Reporters cannot check your weak case in time, and NASA calls it an internal disagreement. '),b:'You followed your conscience.',c:'You are fired and could face legal trouble, and the launch is not stopped.',e:()=>pe()},
+sab:{d:1,t:'SABOTAGE FOUND OUT',n:()=>dis('A hold is called, but the interference is traced to you within hours and the launch goes ahead. '),b:'A short delay.',c:'You could be charged with a crime and lose your license. Your safety concern is dismissed as the act of a saboteur.',
+ e:'Honesty and professional integrity: work for good goals by lawful, open means. Sabotage destroys your credibility and makes people ignore your safety argument.'}
+};
+function pe(){
+  return S.f.tried?'Going public is defended as a last resort, when inside channels have failed and harm is near. You tried calling NASA managers first, so you meet that test. NSPE II.1.c says not to share an employer\'s information without permission unless the law or the Code requires it, so you still take a risk.'
+  :'Going public is easiest to defend as a last resort, after inside options are used up. You went outside the company without first trying NASA\'s top managers. NSPE II.1.c also says not to share an employer\'s information without permission.';
+}
+function out(k){
+  hideT();S.sc='out';S.k=k;S.nw=[];
+  const o=O[k];
+  let un='';
+  if(o.d){
+    if(!S.docs.includes(73))S.docs.push(73);
+    S.nw=[73];
+    un='<p style="color:var(--warn);font-weight:bold">NEW DOCUMENT UNLOCKED: Doc #73 (the account of the explosion 73 seconds after launch).</p>';
+  }
+  updDocs();
+  const x=[S.f.spoke===0?'You said nothing at 2:30 PM, so you had no flight history to show later.':'',S.f.ref?'On the record: you refused to agree with the launch recommendation (as Allan McDonald did).':''].filter(Boolean).join(' ');
+  show(`<p><b>[RESULT: ${o.t}]</b></p><p>${o.n()}</p>${un}${x?`<p>${x}</p>`:''}
+  <p><b>GOOD:</b> ${o.b}</p><p class="er">BAD: ${o.c}</p>
+  <div class="eb"><h4>Engineering Ethics</h4><p>${typeof o.e=='function'?o.e():o.e}</p></div><br>
+  <button onclick="rewind()">GO BACK TO LAST CHOICE</button><button onclick="enter('epi')">WHAT REALLY HAPPENED</button><button onclick="init(1)">START OVER</button>`);
+}
+function outScr(){if(S.sc=='out')out(S.k)}
+SC.epi=function(){
+  const vw=['only the damaged flights (like Thiokol\'s fax)','only flight 51-C','all 24 earlier flights'][S.f.view];
+  show(`<p><b>[WHAT REALLY HAPPENED]</b></p>
+  <p>Challenger lifted off at 11:38 AM on January 28, 1986, and broke apart 73 seconds later (Doc #73). Thiokol's engineers first recommended not launching below 53&deg;F. Management reversed that after the "management hat" exchange. Kilminster signed the fax (Doc #51), and McDonald refused to sign the launch recommendation. Jesse Moore and Arnold Aldrich (Levels I and II) were never told about the argument.</p>
+  <p><b>The data lesson:</b> Thiokol's faxed charts showed only the flights that had O-ring damage, so damage at both cold and warm temperatures made the pattern look unclear. Seen with all 24 earlier flights, every launch below 65&deg;F had O-ring damage (Doc #91). The pattern was a warning, but no earlier flight had been colder than 53&deg;F, so nobody had data for 28.5&deg;F.${S.f.view!==undefined?` In this simulation you showed ${vw}.`:''}</p>
+  <p><b>ABOUT THE TROUBLE GAUGE:</b> it is a model. Your sources show Allan McDonald was stripped of duties and isolated after he spoke up, and that Bob Lund was pressured to think like a manager.</p>
+  <p><b>WHAT HAPPENED TO THE PEOPLE INVOLVED:</b></p>
+  <p><b>Level I (NASA headquarters):</b> Jesse Moore was mostly cleared because information was kept from him, but his job became impossible to keep. Five days before the disaster he had been named Director of Johnson Space Center. He resigned from NASA in February 1987 and took an executive job at Ball Aerospace Systems.</p>
+  <p><b>Level II:</b> Arnold Aldrich was also kept in the dark and kept his good reputation. He led the effort to get the Shuttle flying again as Director of the Space Shuttle Program, held several top NASA jobs, and retired in 1994 to become a Vice President at Lockheed Martin.</p>
+  <p><b>Level III (Marshall), who got the most criticism:</b></p>
+  <ul class="lg"><li>Lawrence Mulloy lost his job as booster chief and was moved to a desk job in Washington. After public criticism and a lawsuit over the death of pilot Michael Smith, he retired in July 1986.</li>
+  <li>Stanley Reinartz admitted he chose not to tell Level II about the late-night argument. He asked for a smaller role, refused a forced move to Washington, and retired in November 1986.</li>
+  <li>George Hardy quietly retired in May 1986, as the Rogers Commission was finishing its report.</li></ul>
+  <p><b>Level IV (Morton Thiokol):</b></p>
+  <ul class="lg"><li>Jerry Mason was removed as head of the space division and took early retirement in June 1986.</li>
+  <li>Bob Lund lost his engineering management duties and was moved to a non-space division.</li>
+  <li>Joseph Kilminster, who signed the fax, was first demoted. He was later kept on to help redesign the booster joints because of his technical knowledge.</li>
+  <li>Cal Wiggins was demoted in a March 1986 reorganization to a lesser office job.</li></ul>
+  <p><b>The one who spoke up:</b> Allan McDonald refused to sign the launch recommendation. After he told the Rogers Commission what happened, his company took away his duties and left him isolated. When Commission chairman William Rogers heard, he publicly criticized Thiokol's management and demanded that McDonald get his job back. McDonald was then put in charge of the team redesigning the boosters, so the fixes were done before the next Shuttle flew.</p>
+  <div class="eb"><h4>Your Choices</h4><ol class="lg">${S.log.map(l=>`<li>${l}</li>`).join('')}</ol></div>
+  <p><b>THINK ABOUT IT:</b></p><ol class="lg"><li>Which way of showing the data made the pattern easiest to see, and which hid it?</li><li>When did you spend your standing, and was it worth it?</li><li>Who had the power to stop the launch, and who actually knew the facts?</li></ol>
+  <button onclick="rewind()">GO BACK TO LAST CHOICE</button><button onclick="navigator.clipboard&&navigator.clipboard.writeText(S.log.join('\\n'))">COPY MY CHOICES</button><button onclick="init(1)">START OVER</button>`);
+};
+init();
+</script>
+</body>
+</html>
